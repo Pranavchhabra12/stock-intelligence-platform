@@ -1,5 +1,11 @@
+import type { Viewport } from "next";
 import Link from "next/link";
+import { preload } from "react-dom";
 
+import HeroGlobe from "@/components/HeroGlobe";
+import CountUp from "@/components/reactbits/CountUp";
+import ShinyText from "@/components/reactbits/ShinyText";
+import StarBorder from "@/components/reactbits/StarBorder";
 import SearchBox from "@/components/SearchBox";
 import ToneLegend from "@/components/ToneLegend";
 import ToneStrip from "@/components/ToneStrip";
@@ -23,42 +29,81 @@ interface Overview {
   }[];
 }
 
+// The browser bar matches the dark hero on this page.
+export const viewport: Viewport = { themeColor: "#06070b" };
+
 export default async function Home() {
+  // Start the globe still with the stylesheet rather than after it; the video waits until the page is idle.
+  preload("/hero/globe-1672.webp", {
+    as: "image",
+    fetchPriority: "high",
+    imageSrcSet: "/hero/globe-828.webp 828w, /hero/globe-1672.webp 1672w",
+    imageSizes: "(max-width: 48rem) 210vw, 100vw",
+  });
   const overview = await maybe<Overview>("/stocks", 300, [OVERVIEW_TAG]);
   const latest = overview?.companies.map((c) => c.trade_date).filter(Boolean).sort().at(-1);
-  // The hero shows the product itself: the company that moved most on the latest day.
-  const featured = overview?.companies
+  // Real companies ride the light lines around the globe: the biggest movers on the latest day.
+  const movers = (overview?.companies ?? [])
     .filter((c) => c.close != null && c.change_pct != null)
-    .sort((a, b) => Math.abs(b.change_pct!) - Math.abs(a.change_pct!))[0];
+    .sort((a, b) => Math.abs(b.change_pct!) - Math.abs(a.change_pct!))
+    .slice(0, 4);
 
   return (
     <>
-      <section className="home-hero">
-        <div>
-          <h1>Research Indian listed companies</h1>
-          <p className="lede">
-            Prices, quarterly results, exchange filings and the tone of the news, in one place, for companies listed on
-            NSE and BSE.
+      <section className="hero" aria-labelledby="hero-h">
+        <HeroGlobe />
+        <div className="hero-inner">
+          <p className="hero-badge rise" style={{ "--d": 0 } as React.CSSProperties}>
+            <span className="dot" aria-hidden="true" />
+            <ShinyText color="rgb(255 255 255 / 0.7)" shineColor="#ffffff" speed={2.6} delay={3} shineWidth={30}>
+              NSE · BSE · every listed company
+            </ShinyText>
           </p>
-          <SearchBox autoFocus />
-          <p className="hint">All NSE-listed companies. Try “Tata Motors”, “ITC” or “RIL”.</p>
+          <h1 id="hero-h">
+            <span className="rise" style={{ "--d": 1 } as React.CSSProperties}>Research any company</span>{" "}
+            <span className="rise" style={{ "--d": 2 } as React.CSSProperties}>listed on NSE and BSE</span>
+          </h1>
+          <p className="hero-lede rise" style={{ "--d": 3 } as React.CSSProperties}>
+            Prices, quarterly results, exchange filings and AI-rated news tone, in one place.
+          </p>
+          <div className="hero-search rise" style={{ "--d": 4 } as React.CSSProperties}>
+            <StarBorder as="div" radius={14} thickness={1.5} duration={6} glow={0.9} trailLength={0.35}
+                        color="#f0a8ff" trailColor="#6d7bff" hover="none" clickPulse={false}
+                        backgroundColor="transparent" borderColor="rgb(255 255 255 / 0.16)">
+              <SearchBox autoFocus />
+            </StarBorder>
+            <p className="hero-hint">All NSE-listed companies. Try “Tata Motors”, “ITC” or “RIL”.</p>
+          </div>
+          <p className="hero-links rise" style={{ "--d": 5 } as React.CSSProperties}>
+            <a href="#board-h">See what’s in Power BI</a>
+            <Link href="/about">How it works</Link>
+          </p>
         </div>
-        {featured && (
-          <Link className="featured" prefetch={false} href={`/stocks/${encodeURIComponent(featured.symbol)}`}>
-            <span className="why">Biggest move{featured.trade_date ? ` on ${fmtDate(featured.trade_date)}` : ""}</span>
-            <p className="name">{featured.company_name}</p>
-            <div className="row">
-              <span className="num px">₹{plain(featured.close)}</span>
-              <span className={`num ${featured.change_pct! >= 0 ? "up" : "down"}`}>
-                {featured.change_pct! >= 0 ? "▲" : "▼"} {signed(featured.change_pct)}%
-              </span>
-            </div>
-            <ToneStrip large decorative history={featured.tone_30d} days={overview!.tone_days}
-                       label={`${featured.company_name}: news tone by day, last ${overview!.tone_days} days`} />
-            <p className="small muted" style={{ marginTop: "0.5rem" }}>News tone, last {overview!.tone_days} days</p>
-            <p className="go">Open {featured.company_name}</p>
-          </Link>
+
+        {movers.length > 0 && (
+          <ul className="hero-chips" aria-label={`Biggest moves${latest ? ` on ${fmtDate(latest)}` : ""}`}>
+            {movers.map((c, i) => (
+              <li key={c.company_id} className={`chip chip-${i + 1}`} style={{ "--d": 6 + i * 0.5 } as React.CSSProperties}>
+                <Link prefetch={false} href={`/stocks/${encodeURIComponent(c.symbol)}`}
+                      aria-label={`${c.company_name}, ${signed(c.change_pct)}% on the day`}>
+                  <span className="sym">{c.symbol}</span>
+                  <span className={`num ${c.change_pct! >= 0 ? "up" : "down"}`}>
+                    {c.change_pct! >= 0 ? "▲" : "▼"} {signed(c.change_pct)}%
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
+
+        <a className="hero-scroll" href="#board-h">
+          <span className="mouse" aria-hidden="true"><i /></span>
+          <span>
+            {overview ? (
+              <><CountUp to={overview.count} duration={1.2} delay={1.4} /> of {overview.cap} companies in Power BI</>
+            ) : "Companies in Power BI"}
+          </span>
+        </a>
       </section>
 
       <section aria-labelledby="board-h">
