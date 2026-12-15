@@ -257,6 +257,9 @@ html:has(.hero) { --hero-bg: #06070b; }
   position: relative;
   isolation: isolate;
   margin-inline: calc(50% - 50vw);
+  /* StarBorder's light canvas bleeds 48px past the search box; on a phone that is past the
+     screen edge, which makes iOS Safari zoom the whole page out. Clip it here. */
+  overflow-x: clip;
   min-height: var(--hero-h);
   display: flex;
   flex-direction: column;
