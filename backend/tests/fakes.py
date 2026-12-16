@@ -47,6 +47,7 @@ class FakeProvider(MarketDataProvider):
         self.profile = profile
         self.supports_fundamentals = supports_fundamentals
         self.price_calls: list[tuple[str, date, date]] = []
+        self.profile_calls = 0
 
     def get_price_history(self, listing: ListingKey, start: date, end: date) -> PriceHistory:
         self.price_calls.append((listing.exchange, start, end))
@@ -68,6 +69,7 @@ class FakeProvider(MarketDataProvider):
         return self.financials
 
     def get_profile(self, listing: ListingKey) -> CompanyProfile | None:
+        self.profile_calls += 1
         if not self.supports_fundamentals:
             return super().get_profile(listing)
         return self.profile

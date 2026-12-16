@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { showRemovedCompany, showTrackedCompany } from "@/app/actions";
 import { ApiError, browserApi, type TrackResponse, type UntrackResponse } from "@/lib/api";
+import { JOB_STARTED_EVENT, type JobStartedDetail } from "@/lib/events";
 
 /** "Add to Power BI": the company is then collected daily, rated by AI and included in the
  * dashboard data. Anyone can add one, up to the demo's cap, and remove one a visitor added.
@@ -40,6 +41,13 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
       setMessage(res.created
         ? `Added. Power BI now follows ${res.tracked_count} of ${res.cap} companies; AI news tone is being added now.`
         : "Already in Power BI.");
+      // Tell the Update panel to follow the refresh this started, so the tone and summaries
+      // appear on their own as they're ready.
+      if (res.job_id) {
+        window.dispatchEvent(new CustomEvent<JobStartedDetail>(JOB_STARTED_EVENT, {
+          detail: { ticker, jobId: res.job_id },
+        }));
+      }
       await showTrackedCompany(ticker).catch(() => false);
       router.refresh();
     } catch (err) {

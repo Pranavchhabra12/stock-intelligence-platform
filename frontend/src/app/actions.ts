@@ -7,9 +7,9 @@ import { api, type CompanyDetail, companyTag, type Job, OVERVIEW_TAG } from "@/l
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TICKER = /^[A-Za-z0-9&.\-]{1,20}$/;
 
-/** After a refresh finishes, drop the cached copy of that company's data so the page shows
- * the new figures straight away. Only works for a real refresh of that company that finished
- * in the last ten minutes, so it can't be used to empty the cache at will. */
+/** While a refresh runs, and after it finishes, drop the cached copy of that company's data so the
+ * page shows what each step has brought in. Only works for a real refresh of that company started in
+ * the last half hour, so it can't be used to empty the cache at will. */
 export async function showFreshData(ticker: string, jobId: string): Promise<boolean> {
   if (!TICKER.test(ticker) || !UUID.test(jobId)) return false;
   const [job, company] = await Promise.all([
@@ -17,8 +17,7 @@ export async function showFreshData(ticker: string, jobId: string): Promise<bool
     api<CompanyDetail>(`/stocks/${encodeURIComponent(ticker)}`, 3600).catch(() => null),
   ]);
   if (!job || !company || job.company_id !== company.company_id) return false;
-  if (job.status === "pending" || job.status === "running" || !job.finished_at) return false;
-  if (Date.now() - Date.parse(job.finished_at) > 10 * 60 * 1000) return false;
+  if (Date.now() - Date.parse(job.requested_at) > 30 * 60 * 1000) return false;
   updateTag(companyTag(ticker));
   updateTag(OVERVIEW_TAG);
   return true;

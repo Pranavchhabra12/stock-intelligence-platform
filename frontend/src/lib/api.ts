@@ -219,6 +219,8 @@ export interface CompanyPage {
   analysis: Analysis | null;
   reports: Reports | null;
   last_job: Job | null;
+  /** When the company's data was last updated (its own refreshes and the daily runs). */
+  last_refreshed_at: string | null;
   tracking: { tracked_count: number; cap: number };
   missing: string[];
 }

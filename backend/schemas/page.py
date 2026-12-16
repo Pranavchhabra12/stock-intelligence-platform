@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 from backend.schemas.company import CompanyDetail
@@ -26,5 +28,6 @@ class CompanyPage(BaseModel):
     analysis: AnalysisResponse | None = None
     reports: ReportsResponse | None = None
     last_job: Job | None = None
+    last_refreshed_at: datetime | None = Field(None, description="When the company's data was last updated")
     tracking: Tracking
     missing: list[str] = Field(default_factory=list, description="Sections that failed to load")
