@@ -260,6 +260,11 @@ const INTERNAL_HEADERS: Record<string, string> = process.env.INTERNAL_API_KEY
 export const companyTag = (ticker: string) => `stock:${ticker.toUpperCase()}`;
 export const OVERVIEW_TAG = "overview";
 
+/** A company page is kept for an hour. A refresh clears it at once, and /warm reloads it after each
+ * daily and hourly run, so the long time only means fewer cold opens. */
+export const PAGE_REVALIDATE = 3600;
+export const pagePath = (ticker: string) => `/stocks/${encodeURIComponent(ticker)}/page`;
+
 /** Server-side fetch, cached for five minutes (or until its tag is cleared). */
 export async function api<T>(path: string, revalidate = 300, tags: string[] = []): Promise<T> {
   const res = await fetch(`${SERVER_API}${path}`, { next: { revalidate, tags }, headers: INTERNAL_HEADERS });

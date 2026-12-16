@@ -30,3 +30,9 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: alembic upgrade head
       - run: python -m backend.scheduler.run_once --feeds
+      - name: Warm the site's company pages
+        # Reloads the cached page of every company in Power BI so the next visitor gets it at once.
+        # A miss here only means the first visitor waits a few seconds, so it never fails the run.
+        if: always()
+        continue-on-error: true
+        run: curl --silent --show-error --max-time 120 https://stock-intelligence-three.vercel.app/warm
