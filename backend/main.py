@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from backend.api import health, jobs, status, stocks
 from backend.core.config import get_settings
@@ -38,6 +39,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
+    # The company page is one large JSON body (a year of prices, results, news); text compresses ~5-8x.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(status.router)

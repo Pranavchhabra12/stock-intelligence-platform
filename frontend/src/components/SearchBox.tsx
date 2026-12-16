@@ -18,6 +18,8 @@ export default function SearchBox({ compact = false, autoFocus = false }: { comp
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Answers already fetched this visit, so retyping or backspacing never waits on the network.
+  const seen = useRef(new Map<string, SearchResult[]>());
 
   useEffect(() => {
     const query = q.trim();
@@ -26,11 +28,20 @@ export default function SearchBox({ compact = false, autoFocus = false }: { comp
       setError(null);
       return;
     }
+    const key = query.toLowerCase();
+    const hit = seen.current.get(key);
+    if (hit) {
+      setResults(hit);
+      setActive(0);
+      setError(null);
+      return;
+    }
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const body = await browserApi<{ results: SearchResult[] }>(
           `/stocks/search?q=${encodeURIComponent(query)}&limit=6`, { signal: controller.signal });
+        seen.current.set(key, body.results);
         setResults(body.results);
         setActive(0);
         setError(null);
@@ -51,6 +62,11 @@ export default function SearchBox({ compact = false, autoFocus = false }: { comp
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
+
+  // Start loading the company page while the visitor is still choosing, so the click feels instant.
+  useEffect(() => {
+    if (results?.[active]) router.prefetch(`/stocks/${encodeURIComponent(tickerOf(results[active]))}`);
+  }, [results, active, router]);
 
   const go = (r: SearchResult) => {
     setResults(null);

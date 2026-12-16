@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import FinancialsTable from "@/components/FinancialsTable";
 import Flash from "@/components/Flash";
 import NewsList from "@/components/NewsList";
-import PriceChart from "@/components/PriceChart";
+import PriceChart from "@/components/PriceChartLazy";
 import QuoteBar from "@/components/QuoteBar";
 import RefreshPanel from "@/components/RefreshPanel";
 import TrackButton from "@/components/TrackButton";

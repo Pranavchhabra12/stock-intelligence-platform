@@ -68,6 +68,7 @@ def list_companies(conn: DbConnection) -> OverviewResponse:
 @router.get("/search", response_model=SearchResponse, responses=_ERRORS)
 def search_companies(
     conn: DbConnection,
+    response: Response,
     q: Annotated[str, Query(min_length=2, max_length=64,
                             description="Company name, alias, NSE/BSE symbol, BSE code or ISIN")],
     limit: Annotated[int, Query(ge=1, le=25)] = 10,
@@ -76,6 +77,9 @@ def search_companies(
 
     Typos are tolerated (trigram matching). An empty `results` list is a normal answer.
     """
+    # Repeat searches (the same few letters typed by many visitors) are answered by Vercel's
+    # edge or the browser instead of reaching the database.
+    response.headers["Cache-Control"] = "public, max-age=30, s-maxage=120, stale-while-revalidate=600"
     return CompanyService(conn).search(q, limit)
 
 
@@ -88,6 +92,7 @@ def get_company(conn: DbConnection, ticker: Ticker, exchange: ExchangeParam = No
 @router.get("/{ticker}/prices", response_model=PriceHistoryResponse, responses=_ERRORS)
 def get_prices(
     conn: DbConnection,
+    response: Response,
     ticker: Ticker,
     exchange: ExchangeParam = None,
     start: Annotated[date | None, Query(description="Default: one year before `end`")] = None,
@@ -97,6 +102,8 @@ def get_prices(
 
     Each row names the provider that supplied it. End-of-day, delayed data.
     """
+    # Daily data: switching chart ranges can reuse a recent answer.
+    response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=900"
     return MarketQueryService(conn).prices(ticker, exchange, start, end)
 
 
