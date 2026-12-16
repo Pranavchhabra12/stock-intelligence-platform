@@ -1,10 +1,6 @@
-import type { Viewport } from "next";
 import Link from "next/link";
-import { preload } from "react-dom";
 
-import HeroGlobe from "@/components/HeroGlobe";
 import CountUp from "@/components/reactbits/CountUp";
-import ShinyText from "@/components/reactbits/ShinyText";
 import StarBorder from "@/components/reactbits/StarBorder";
 import SearchBox from "@/components/SearchBox";
 import ToneLegend from "@/components/ToneLegend";
@@ -29,80 +25,73 @@ interface Overview {
   }[];
 }
 
-// The browser bar matches the dark hero on this page.
-export const viewport: Viewport = { themeColor: "#06070b" };
-
 export default async function Home() {
-  // Start the globe still with the stylesheet rather than after it; the video waits until the page is idle.
-  preload("/hero/globe-1672.webp", {
-    as: "image",
-    fetchPriority: "high",
-    imageSrcSet: "/hero/globe-828.webp 828w, /hero/globe-1672.webp 1672w",
-    imageSizes: "(max-width: 48rem) 210vw, 100vw",
-  });
   const overview = await maybe<Overview>("/stocks", 300, [OVERVIEW_TAG]);
   const latest = overview?.companies.map((c) => c.trade_date).filter(Boolean).sort().at(-1);
-  // Real companies ride the light lines around the globe: the biggest movers on the latest day.
-  const movers = (overview?.companies ?? [])
+  // The frosted tag on the orb shows the biggest mover on the latest day.
+  const mover = (overview?.companies ?? [])
     .filter((c) => c.close != null && c.change_pct != null)
-    .sort((a, b) => Math.abs(b.change_pct!) - Math.abs(a.change_pct!))
-    .slice(0, 4);
+    .sort((a, b) => Math.abs(b.change_pct!) - Math.abs(a.change_pct!))[0];
 
   return (
     <>
       <section className="hero" aria-labelledby="hero-h">
-        <HeroGlobe />
         <div className="hero-inner">
-          <p className="hero-badge rise" style={{ "--d": 0 } as React.CSSProperties}>
+          <p className="hero-badge rise" style={{ "--d-i": 0 } as React.CSSProperties}>
             <span className="dot" aria-hidden="true" />
-            <ShinyText color="rgb(255 255 255 / 0.7)" shineColor="#ffffff" speed={2.6} delay={3} shineWidth={30}>
-              NSE · BSE · every listed company
-            </ShinyText>
+            NSE · BSE · every listed company
           </p>
           <h1 id="hero-h">
-            <span className="rise" style={{ "--d": 1 } as React.CSSProperties}>Research any company</span>{" "}
-            <span className="rise" style={{ "--d": 2 } as React.CSSProperties}>listed on NSE and BSE</span>
+            <span className="rise" style={{ "--d-i": 1 } as React.CSSProperties}>Research any company</span>{" "}
+            <span className="rise" style={{ "--d-i": 2 } as React.CSSProperties}>listed on NSE and BSE</span>
           </h1>
-          <p className="hero-lede rise" style={{ "--d": 3 } as React.CSSProperties}>
+          <p className="hero-lede rise" style={{ "--d-i": 3 } as React.CSSProperties}>
             Prices, quarterly results, exchange filings and AI-rated news tone, in one place.
           </p>
-          <div className="hero-search rise" style={{ "--d": 4 } as React.CSSProperties}>
-            <StarBorder as="div" radius={14} thickness={1.5} duration={6} glow={0.9} trailLength={0.35}
-                        color="#f0a8ff" trailColor="#6d7bff" hover="none" clickPulse={false}
-                        backgroundColor="transparent" borderColor="rgb(255 255 255 / 0.16)">
+          <div className="hero-search rise" style={{ "--d-i": 4 } as React.CSSProperties}>
+            <StarBorder as="div" radius={26} thickness={1.5} duration={6} glow={0.5} trailLength={0.3}
+                        theme="light" color="#0b52e6" trailColor="#7aa2ff" hover="none" clickPulse={false}
+                        backgroundColor="transparent" borderColor="transparent">
               <SearchBox autoFocus />
             </StarBorder>
             <p className="hero-hint">All NSE-listed companies. Try “Tata Motors”, “ITC” or “RIL”.</p>
           </div>
-          <p className="hero-links rise" style={{ "--d": 5 } as React.CSSProperties}>
+          <p className="hero-links rise" style={{ "--d-i": 5 } as React.CSSProperties}>
             <a href="#board-h">See what’s in Power BI</a>
             <Link href="/about">How it works</Link>
           </p>
         </div>
 
-        {movers.length > 0 && (
-          <ul className="hero-chips" aria-label={`Biggest moves${latest ? ` on ${fmtDate(latest)}` : ""}`}>
-            {movers.map((c, i) => (
-              <li key={c.company_id} className={`chip chip-${i + 1}`} style={{ "--d": 6 + i * 0.5 } as React.CSSProperties}>
-                <Link prefetch={false} href={`/stocks/${encodeURIComponent(c.symbol)}`}
-                      aria-label={`${c.company_name}, ${signed(c.change_pct)}% on the day`}>
-                  <span className="sym">{c.symbol}</span>
-                  <span className={`num ${c.change_pct! >= 0 ? "up" : "down"}`}>
-                    {c.change_pct! >= 0 ? "▲" : "▼"} {signed(c.change_pct)}%
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="hero-stage">
+          <span className="word word-a" aria-hidden="true">STOCK</span>
+          <span className="word word-b" aria-hidden="true">INTEL</span>
+          <span className="ped" aria-hidden="true" />
+          <div className="orb" aria-hidden="true">
+            <svg viewBox="0 0 280 280" preserveAspectRatio="xMidYMid meet">
+              <path className="line" pathLength={1}
+                    d="M30 150 L52 124 L70 140 L94 96 L116 118 L140 80 L160 110 L184 92 L206 132 L226 118 L250 160" />
+            </svg>
+          </div>
+          <span className="drop drop-a" aria-hidden="true" />
+          <span className="drop drop-b" aria-hidden="true" />
+          {mover ? (
+            <Link prefetch={false} className="tag" href={`/stocks/${encodeURIComponent(mover.symbol)}`}
+                  aria-label={`Biggest move on the latest day: ${mover.company_name}, ${signed(mover.change_pct)}%`}>
+              <span className="num px">{plain(mover.close!)}</span>
+              <span className="sym">{mover.symbol}</span>
+              <span className={`num small ${mover.change_pct! >= 0 ? "up" : "down"}`}>
+                {mover.change_pct! >= 0 ? "▲" : "▼"} {signed(mover.change_pct)}%
+              </span>
+            </Link>
+          ) : (
+            <div className="tag"><span className="sym">NSE · BSE</span></div>
+          )}
+        </div>
 
         <a className="hero-scroll" href="#board-h">
-          <span className="mouse" aria-hidden="true"><i /></span>
-          <span>
-            {overview ? (
-              <><CountUp to={overview.count} duration={1.2} delay={1.4} /> of {overview.cap} companies in Power BI</>
-            ) : "Companies in Power BI"}
-          </span>
+          {overview ? (
+            <><CountUp to={overview.count} duration={1.2} delay={0.6} /> of {overview.cap} companies in Power BI ↓</>
+          ) : "Companies in Power BI ↓"}
         </a>
       </section>
 
