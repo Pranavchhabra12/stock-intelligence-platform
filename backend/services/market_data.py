@@ -213,7 +213,17 @@ class MarketDataCollector:
                 repo.upsert_period(company_id, period, self.source_ids[source])
         result.periods_upserted += len(periods)
 
+    def _profile_known(self, company_id: UUID) -> bool:
+        """A company's sector, industry and description rarely change, and filling only ever adds
+        blanks, so once they're stored there is no reason to ask the provider again."""
+        with self.engine.connect() as conn:
+            return bool(conn.execute(text(
+                "select description is not null or (sector is not null and industry is not null) "
+                "from app.companies where company_id = :id"), {"id": company_id}).scalar())
+
     def _collect_profile(self, company_id: UUID, key: ListingKey) -> None:
+        if self._profile_known(company_id):
+            return
         _, profile = self.chain.first_available("profile", lambda p: p.get_profile(key))
         if profile is None:
             return

@@ -11,8 +11,9 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -31,6 +32,9 @@ PLANS: dict[str, tuple[str, ...]] = {
     "scheduled_run": ("prices", "news", "documents", "analysis"),
     "feeds_run": ("news", "documents", "analysis"),
 }
+# Steps that don't need each other's output run together, so a single-company refresh takes as
+# long as its slowest step instead of the sum. Documents come after news (news registers them).
+PARALLEL: dict[str, tuple[str, ...]] = {"company_refresh": ("prices", "news")}
 ACTIVE = ("pending", "running")
 _JOB_COLUMNS = """j.job_id, j.job_type, j.company_id, c.company_name, j.triggered_by, j.status, j.steps,
                   j.error, j.requested_at, j.started_at, j.finished_at"""
@@ -156,6 +160,20 @@ class JobService:
                 "where j.company_id = :cid order by j.requested_at desc limit :limit"),
                 {"cid": company_id, "limit": limit}).mappings()]
 
+    def last_refreshed(self, company_id: UUID) -> datetime | None:
+        """When this company's data was last updated: its own refreshes, plus the daily and hourly
+        runs over every tracked company. Failed runs don't count."""
+        with self.engine.connect() as conn:
+            return conn.execute(text(
+                """
+                select max(finished_at) from app.collection_jobs
+                where status in ('completed', 'completed_with_errors')
+                  and (company_id = :cid
+                       or (company_id is null and job_type in ('scheduled_run', 'feeds_run')
+                           and exists (select 1 from app.companies where company_id = :cid and is_tracked)))
+                """
+            ), {"cid": company_id}).scalar()
+
     # ----- creating
 
     def expire_stale(self) -> int:
@@ -243,18 +261,22 @@ class JobService:
         if job is None:
             return None   # already taken, finished or expired
         ids = [job["company_id"]] if job["company_id"] else None
+        plan = PLANS[job["job_type"]]
+        together = PARALLEL.get(job["job_type"], ())
+        stages = ([list(together)] if together else []) + [[n] for n in plan if n not in together]
         statuses, errors = [], []
-        for name in PLANS[job["job_type"]]:
-            self._save_step(job_id, name, "running", {})
-            try:
-                status, detail = self.steps[name](ids)
-            except Exception as exc:  # noqa: BLE001 - one broken step must not stop the others
-                logger.exception("pipeline_step_crashed", extra={"job_id": str(job_id), "step": name})
-                status, detail = "failed", {"errors": [f"{type(exc).__name__}: {str(exc)[:300]}"]}
-            self._save_step(job_id, name, status, detail)
-            statuses.append(status)
-            if status in ("failed", "completed_with_errors"):
-                errors.extend(f"{name}: {e}" for e in (detail.get("errors") or ["step failed"])[:3])
+        for stage in stages:
+            if len(stage) == 1:
+                results = {stage[0]: self._run_step(job_id, stage[0], ids)}
+            else:
+                with ThreadPoolExecutor(max_workers=len(stage)) as pool:
+                    futures = {name: pool.submit(self._run_step, job_id, name, ids) for name in stage}
+                    results = {name: f.result() for name, f in futures.items()}
+            for name in stage:
+                status, detail = results[name]
+                statuses.append(status)
+                if status in ("failed", "completed_with_errors"):
+                    errors.extend(f"{name}: {e}" for e in (detail.get("errors") or ["step failed"])[:3])
         final = overall_status(statuses)
         with self.engine.begin() as conn:
             conn.execute(text(
@@ -262,6 +284,17 @@ class JobService:
                 {"s": final, "e": "; ".join(errors)[:2000] or None, "id": job_id})
         logger.info("job_finished", extra={"job_id": str(job_id), "status": final})
         return self.get(job_id)
+
+    def _run_step(self, job_id: UUID, name: str, ids: list[UUID] | None) -> tuple[StepStatus, dict]:
+        """One step, isolated: a crash is recorded as a failed step and never stops the others."""
+        self._save_step(job_id, name, "running", {})
+        try:
+            status, detail = self.steps[name](ids)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("pipeline_step_crashed", extra={"job_id": str(job_id), "step": name})
+            status, detail = "failed", {"errors": [f"{type(exc).__name__}: {str(exc)[:300]}"]}
+        self._save_step(job_id, name, status, detail)
+        return status, detail
 
     def _save_step(self, job_id: UUID, name: str, status: StepStatus, detail: dict) -> None:
         with self.engine.begin() as conn:

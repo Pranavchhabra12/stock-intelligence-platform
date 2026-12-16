@@ -68,7 +68,9 @@ def test_refresh_runs_every_step_for_the_company(engine: Engine, clean: None) ->
     assert created and job["status"] == "pending" and job["company_name"] == "Infosys"
 
     done = jobs.run(job["job_id"])
-    assert [c[0] for c in steps.calls] == ["prices", "news", "documents", "analysis"]
+    # prices and news run together; documents and analysis follow, in order
+    assert sorted(c[0] for c in steps.calls[:2]) == ["news", "prices"]
+    assert [c[0] for c in steps.calls[2:]] == ["documents", "analysis"]
     assert all(ids == [cid] for _, ids in steps.calls)
     assert done["status"] == "completed" and done["error"] is None
     assert list(done["steps"]) == ["prices", "news", "documents", "analysis"]
@@ -82,7 +84,8 @@ def test_a_crashing_step_does_not_stop_the_others(engine: Engine, clean: None) -
     jobs = service(engine, steps)
     job, _ = jobs.request_refresh(company_id(engine))
     done = jobs.run(job["job_id"])
-    assert [c[0] for c in steps.calls] == ["prices", "news", "documents", "analysis"]
+    assert sorted(c[0] for c in steps.calls[:2]) == ["news", "prices"]
+    assert [c[0] for c in steps.calls[2:]] == ["documents", "analysis"]
     assert done["status"] == "completed_with_errors"
     assert done["steps"]["prices"]["status"] == "failed"
     assert "RuntimeError: prices provider is down" in done["steps"]["prices"]["detail"]["errors"][0]
@@ -91,6 +94,28 @@ def test_a_crashing_step_does_not_stop_the_others(engine: Engine, clean: None) -
     all_fail = service(engine, FakeSteps(fail={"prices", "news", "documents", "analysis"}))
     job, _ = all_fail.request_refresh(company_id(engine, "Tata Consultancy Services"))
     assert all_fail.run(job["job_id"])["status"] == "failed"
+
+
+def test_last_refreshed_counts_finished_runs_only(engine: Engine, clean: None) -> None:
+    jobs = service(engine)
+    cid = company_id(engine)
+    assert jobs.last_refreshed(cid) is None
+
+    failed = service(engine, FakeSteps(fail={"prices", "news", "documents", "analysis"}))
+    job, _ = failed.request_refresh(cid)
+    assert failed.run(job["job_id"])["status"] == "failed"
+    assert jobs.last_refreshed(cid) is None   # a failed refresh is not a refresh
+
+    job, _ = jobs.request_refresh(cid)
+    done = jobs.run(job["job_id"])
+    assert jobs.last_refreshed(cid) == done["finished_at"]
+
+    # the daily run over every tracked company counts too, once it is newer
+    with engine.begin() as conn:
+        conn.execute(text("update app.companies set is_tracked = true where company_id = :c"), {"c": cid})
+    run_id = jobs.create_run("scheduled_run", "schedule")
+    later = jobs.run(run_id)
+    assert jobs.last_refreshed(cid) == later["finished_at"]
 
 
 def test_one_active_refresh_per_company_and_a_cooldown(engine: Engine, clean: None) -> None:

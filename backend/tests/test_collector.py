@@ -173,3 +173,13 @@ def test_gap_at_the_front_is_filled_on_the_next_run(engine: Engine, clean: None)
     rows = price_rows(engine, "BSE")
     assert len(rows) > 250
     assert rows[-1].source_code == "yfinance"   # the original row is kept, not overwritten
+
+
+def test_profile_is_not_fetched_again_once_stored(engine: Engine, clean: None) -> None:
+    cid = company_id(engine, "Infosys")
+    provider = FakeProvider(profile=CompanyProfile(sector="Technology", industry="IT Services"))
+    collector(engine, provider).collect_company(cid)
+    assert provider.profile_calls == 1
+
+    collector(engine, provider).collect_company(cid)
+    assert provider.profile_calls == 1   # stored already: the provider isn't asked again

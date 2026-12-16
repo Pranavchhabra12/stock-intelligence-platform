@@ -37,7 +37,7 @@ from backend.services.tracking_service import TrackingService
 router = APIRouter(prefix="/stocks", tags=["stocks"])
 logger = logging.getLogger(__name__)
 # Parallel readers for one company page; kept below the connection pool (pool + overflow).
-PAGE_WORKERS = 4
+PAGE_WORKERS = 6
 
 DbConnection = Annotated[Connection, Depends(get_connection)]
 Ticker = Annotated[str, Path(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9&.\-]+$",
@@ -242,6 +242,7 @@ def get_company_page(conn: DbConnection, ticker: Ticker, service: JobServiceDep)
         "analysis": on_own_connection(lambda c: ContentQueryService(c).analysis(ticker)),
         "reports": on_own_connection(lambda c: ContentQueryService(c).reports(ticker, None)),
         "last_job": lambda: service.recent(company.company_id, 1),
+        "last_refreshed": lambda: service.last_refreshed(company.company_id),
         "tracked_count": lambda: TrackingService(engine, settings.max_tracked_companies).count(),
     }
     results, missing = {}, []
@@ -256,10 +257,12 @@ def get_company_page(conn: DbConnection, ticker: Ticker, service: JobServiceDep)
                 results[name] = None
 
     jobs = results.pop("last_job")
+    last_refreshed = results.pop("last_refreshed")
     count = results.pop("tracked_count")
     return CompanyPage(
         company=company, **results,
         last_job=Job(**jobs[0]) if jobs else None,
+        last_refreshed_at=last_refreshed,
         tracking=Tracking(tracked_count=count if count is not None else 0, cap=settings.max_tracked_companies),
         missing=missing,
     )

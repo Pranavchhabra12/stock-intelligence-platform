@@ -231,7 +231,8 @@ export default async function CompanyPage({ params }: Params) {
             <p className="source">Worked out from the latest stored price and reported results.</p>
           </section>
 
-          <RefreshPanel ticker={ticker} lastJob={jobs?.jobs[0] ?? null} autoStart={firstLook} />
+          <RefreshPanel ticker={ticker} lastJob={jobs?.jobs[0] ?? null} lastRefreshed={data.last_refreshed_at}
+                        autoStart={firstLook} />
 
           {reports && reports.documents.length > 0 && (
             <section className="section" aria-labelledby="docs-h">
