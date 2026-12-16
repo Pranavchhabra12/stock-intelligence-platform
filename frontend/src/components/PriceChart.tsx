@@ -110,8 +110,8 @@ export default function PriceChart({ ticker, initial }: { ticker: string; initia
                   );
                 }}
               />
-              <Line type="linear" dataKey="close" stroke="#1f3a5f" strokeWidth={2} dot={false}
-                    activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2, fill: "#1f3a5f" }} isAnimationActive={false} />
+              <Line type="linear" dataKey="close" stroke="#0b52e6" strokeWidth={2} dot={false}
+                    activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2, fill: "#0b52e6" }} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
           </div>
