@@ -2,11 +2,11 @@ name: Load NSE company list
 
 # Makes every NSE-listed company searchable. New companies are added untracked; they are
 # collected daily only after someone adds them to Power BI. Safe to re-run: existing
-# companies are left alone. Runs monthly to pick up new listings.
+# companies are left alone. Runs every day so a new listing is searchable by the next morning.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 22 1 * *"   # 03:30 IST on the 2nd of each month
+    - cron: "0 22 * * *"   # 03:30 IST every day
 
 jobs:
   load:
