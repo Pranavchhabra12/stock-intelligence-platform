@@ -165,7 +165,9 @@ export default async function CompanyPage({ params }: Params) {
 
       <div className="layout">
         <div>
-          <PriceChart ticker={ticker} initial={prices} />
+          {/* Starts over when a refresh brings a new price, so the chart doesn't keep showing the old end date. */}
+          <PriceChart key={`${prices?.count}-${prices?.prices.at(-1)?.trade_date}-${prices?.prices.at(-1)?.close}`}
+                      ticker={ticker} initial={prices} />
           <FinancialsTable quarterly={quarterly} annual={annual} />
 
           <section className="section report" aria-labelledby="report-h">
