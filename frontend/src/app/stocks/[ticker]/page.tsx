@@ -11,7 +11,7 @@ import TrackButton from "@/components/TrackButton";
 import ToneLegend from "@/components/ToneLegend";
 import ToneStrip from "@/components/ToneStrip";
 import { toneWord } from "@/lib/tone";
-import { ApiError, type CompanyPage as PageData, companyTag, maybe } from "@/lib/api";
+import { ApiError, type CompanyPage as PageData, companyTag, maybe, PAGE_REVALIDATE, pagePath } from "@/lib/api";
 import { fmtDate, metricValue, rupees, signed } from "@/lib/format";
 
 type Params = { params: Promise<{ ticker: string }> };
@@ -31,7 +31,7 @@ const KEY_ORDER = ["market_cap", "pe_ratio", "pb_ratio", "dividend_yield", "roe"
 async function load(ticker: string) {
   // One request for the whole page; the API reads it all over one database connection.
   try {
-    const page = await maybe<PageData>(`/stocks/${encodeURIComponent(ticker)}/page`, 300, [companyTag(ticker)]);
+    const page = await maybe<PageData>(pagePath(ticker), PAGE_REVALIDATE, [companyTag(ticker)]);
     if (!page) return null;
     return {
       ...page,
