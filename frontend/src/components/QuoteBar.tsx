@@ -22,9 +22,17 @@ export default function QuoteBar({ name, price, move, moveClass }: {
   useEffect(() => {
     const anchor = document.getElementById("quote-anchor");
     if (!anchor) return;
-    const io = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    // Several changes can arrive together (the page jumps to the top as it opens), so the newest one
+    // decides; reading the first would leave the bar stuck on over the header.
+    const io = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
     io.observe(anchor);
-    return () => io.disconnect();
+    // Back at the top of the page the bar is never needed.
+    const onScroll = () => { if (window.scrollY < 40) setShow(false); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); };
   }, []);
 
   return (
