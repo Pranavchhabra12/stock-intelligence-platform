@@ -21,10 +21,25 @@ const axisDate = (days: number) => (iso: string) => {
     : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 };
 
-export default function PriceChart({ ticker, initial }: { ticker: string; initial: Prices | null }) {
+/** `live`: the prices were fetched just now and hold five years, so every range is cut from them
+ * and picking one never asks the server again. */
+function liveRanges(rows: PriceRow[]): Partial<Record<RangeKey, PriceRow[]>> {
+  const out: Partial<Record<RangeKey, PriceRow[]>> = {};
+  for (const r of RANGES) {
+    const cutoff = new Date(Date.now() - r.days * 864e5).toISOString().slice(0, 10);
+    out[r.key] = rows.filter((p) => p.trade_date >= cutoff);
+  }
+  return out;
+}
+
+export default function PriceChart({ ticker, initial, live = false }: {
+  ticker: string;
+  initial: Prices | null;
+  live?: boolean;
+}) {
   const [range, setRange] = useState<RangeKey>("1Y");
   const [cache, setCache] = useState<Partial<Record<RangeKey, PriceRow[]>>>(
-    initial ? { "1Y": initial.prices } : {});
+    initial ? (live ? liveRanges(initial.prices) : { "1Y": initial.prices }) : {});
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const rows = cache[range] ?? [];
@@ -85,7 +100,8 @@ export default function PriceChart({ ticker, initial }: { ticker: string; initia
         {failed ? (
           <p className="empty-state">Couldn’t load this range. Pick it again to retry.</p>
         ) : rows.length === 0 ? (
-          <p className="empty-state">{loading ? "Loading prices…" : "No prices stored yet. Refresh the company to fetch them."}</p>
+          <p className="empty-state">{loading ? "Loading prices…" : live ? "The data providers had no prices for this company."
+            : "No prices stored yet. Refresh the company to fetch them."}</p>
         ) : (
           <div className="chart-in" key={range}>
           <ResponsiveContainer width="100%" height="100%">
