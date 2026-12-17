@@ -13,6 +13,6 @@ const PriceChart = dynamic(() => import("./PriceChart"), {
   ),
 });
 
-export default function PriceChartLazy(props: { ticker: string; initial: Prices | null }) {
+export default function PriceChartLazy(props: { ticker: string; initial: Prices | null; live?: boolean }) {
   return <PriceChart {...props} />;
 }

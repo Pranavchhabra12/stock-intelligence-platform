@@ -7,9 +7,11 @@ import { metricValue } from "@/lib/format";
 
 const ROWS = ["total_revenue", "net_profit", "eps", "shareholders_equity"];
 
-export default function FinancialsTable({ quarterly, annual }: {
+export default function FinancialsTable({ quarterly, annual, note }: {
   quarterly: Financials | null;
   annual: Financials | null;
+  /** an extra line under the table, for a caveat about where these figures came from */
+  note?: string;
 }) {
   const hasQuarters = (quarterly?.periods.length ?? 0) > 0;
   const [kind, setKind] = useState<"quarterly" | "annual">(hasQuarters ? "quarterly" : "annual");
@@ -77,6 +79,7 @@ export default function FinancialsTable({ quarterly, annual }: {
           March quarters only.
         </p>
       )}
+      {note && <p className="source">{note}</p>}
       <p className="source">
         As reported{data?.source?.attribution ? `. ${data.source.attribution.replace(/\.\s*$/, "")}` : ""}. A dash means
         that figure wasn’t in the data for that period; nothing is estimated.
