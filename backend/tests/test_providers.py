@@ -162,6 +162,7 @@ def test_yahoo_converts_results_reported_in_dollars() -> None:
     assert sep["total_revenue"] == Decimal("92500.0") and sep["net_profit"] == Decimal("18500.0")
     assert sep["eps"] == Decimal("1433.75") and sep["shareholders_equity"] == Decimal("462500.0")
     assert sep["shares_outstanding"] == Decimal("1300.0")   # a count, never converted
+    assert {p.reported_currency for p in adapter.get_financials(NSE)} == {"USD"}
 
     # no exchange rate: say so rather than show dollars as rupees
     fx.history = lambda **_kw: pd.DataFrame({"Close": [float("nan")]})   # type: ignore[method-assign]
@@ -185,6 +186,7 @@ def test_yahoo_leaves_rupee_results_alone_and_survives_a_failed_currency_lookup(
 
     periods = {p.period_end: p for p in yahoo(NoInfo(), attempts=1).get_financials(NSE)}
     assert periods[date(2026, 9, 30)].metrics["total_revenue"] == Decimal("1000.0")
+    assert periods[date(2026, 9, 30)].reported_currency == "unknown"
 
 
 # ---------------- Upstox ----------------

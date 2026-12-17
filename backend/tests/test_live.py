@@ -100,6 +100,46 @@ def test_live_results_never_ask_the_rationed_provider(client: TestClient, engine
     assert Spy.asked == 0                              # ...but never asked for a live look
 
 
+def test_live_results_use_the_second_provider_when_yahoo_is_not_in_rupees(
+        client: TestClient, engine: Engine, untracked: FakeProvider) -> None:
+    from backend.services import live_service
+
+    dollars = [FinancialPeriodData(p.period_type, p.period_end, p.metrics, reported_currency="USD")
+               for p in RESULTS]
+    rupees = [FinancialPeriodData("quarterly", date(2026, 9, 30), {"total_revenue": Decimal("111"),
+                                                                    "net_profit": Decimal("11")})]
+
+    class Spy(FakeProvider):
+        asked = 0
+
+        def get_financials(self, listing):  # noqa: ANN001, ANN202
+            Spy.asked += 1
+            return super().get_financials(listing)
+
+    live_service._rupee_results.clear()
+    yahoo, second = FakeProvider(financials=dollars), Spy(source_code="indianapi", financials=rupees)
+    client.app.dependency_overrides[get_market_chain] = \
+        lambda: FallbackMarketDataProvider([yahoo], results_first=[second])
+    first = client.get("/stocks/RELIANCE/live/financials").json()
+    assert first["quarterly"]["periods"][0]["metrics"]["total_revenue"] == 111.0   # IndianAPI's rupees
+    client.get("/stocks/RELIANCE/live/financials")
+    assert Spy.asked == 1                                    # the second look came from memory, not the API
+
+    # rupee results from Yahoo never touch the rationed provider
+    live_service._rupee_results.clear()
+    Spy.asked = 0
+    client.app.dependency_overrides[get_market_chain] = \
+        lambda: FallbackMarketDataProvider([FakeProvider(financials=RESULTS)], results_first=[second])
+    assert client.get("/stocks/RELIANCE/live/financials").status_code == 200 and Spy.asked == 0
+
+    # if the second provider fails, Yahoo's converted figures are still shown
+    live_service._rupee_results.clear()
+    client.app.dependency_overrides[get_market_chain] = lambda: FallbackMarketDataProvider(
+        [yahoo], results_first=[FakeProvider(source_code="indianapi", supports_fundamentals=False)])
+    kept = client.get("/stocks/RELIANCE/live/financials").json()
+    assert kept["quarterly"]["periods"][0]["metrics"]["total_revenue"] == 2.5e12
+
+
 def test_live_errors(client: TestClient, engine: Engine, untracked: FakeProvider) -> None:
     assert client.get("/stocks/NOPE/live/prices").status_code == 404
     down = FakeProvider(fail_prices=True)
