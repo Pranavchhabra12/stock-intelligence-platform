@@ -24,13 +24,11 @@ const STATE_WORDS: Record<string, string> = {
 const ACTIVE = new Set(["pending", "running"]);
 const POLL_MS = 1500;
 
-export default function RefreshPanel({ ticker, lastJob, lastRefreshed, autoStart = false }: {
+export default function RefreshPanel({ ticker, lastJob, lastRefreshed }: {
   ticker: string;
   lastJob: Job | null;
   /** when the company's data was last updated (its own refreshes and the daily runs) */
   lastRefreshed: string | null;
-  /** fetch straight away: a company being opened for the first time */
-  autoStart?: boolean;
 }) {
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(lastJob && ACTIVE.has(lastJob.status) ? lastJob : null);
@@ -110,12 +108,6 @@ export default function RefreshPanel({ ticker, lastJob, lastRefreshed, autoStart
   useEffect(() => {
     if (lastJob && ACTIVE.has(lastJob.status)) follow(lastJob.job_id);
   }, [lastJob?.job_id, lastJob?.status, follow]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A company opened for the first time is fetched at once.
-  useEffect(() => {
-    if (autoStart && !(lastJob && Date.now() - Date.parse(lastJob.requested_at) < 15 * 60 * 1000)) void start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // A refresh started elsewhere on the page, such as "Add to Power BI".
   useEffect(() => {

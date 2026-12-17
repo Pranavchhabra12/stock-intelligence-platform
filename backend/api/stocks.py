@@ -5,16 +5,20 @@ from __future__ import annotations
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Response
+from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from backend.api.jobs import JobServiceDep
 from backend.core.config import get_settings
-from backend.core.errors import NotFoundError
+from backend.core.errors import AppError, NotFoundError
 from backend.database.connection import get_connection, get_engine
 from backend.database.repositories import CompanyRepository
+from backend.providers.market_data import provider_from_settings
+from backend.providers.market_data.fallback import FallbackMarketDataProvider
 from backend.schemas.company import (
     CompanyDetail,
     Exchange,
@@ -26,10 +30,17 @@ from backend.schemas.company import (
 from backend.schemas.content import AnalysisResponse, NewsResponse, ReportsResponse, SentimentResponse
 from backend.schemas.errors import ErrorResponse
 from backend.schemas.jobs import Job, JobListResponse, RefreshResponse
-from backend.schemas.market import FinancialsResponse, PriceHistoryResponse, SummaryResponse
+from backend.schemas.market import (
+    FinancialsResponse,
+    LiveFinancialsResponse,
+    LivePricesResponse,
+    PriceHistoryResponse,
+    SummaryResponse,
+)
 from backend.schemas.page import CompanyPage, Tracking
 from backend.services.company_service import CompanyService
 from backend.services.content_query_service import ContentQueryService
+from backend.services.live_service import LiveService
 from backend.services.market_query_service import MarketQueryService
 from backend.services.overview_service import OverviewService
 from backend.services.tracking_service import TrackingService
@@ -40,6 +51,25 @@ logger = logging.getLogger(__name__)
 PAGE_WORKERS = 6
 
 DbConnection = Annotated[Connection, Depends(get_connection)]
+
+
+@lru_cache
+def _market_chain() -> FallbackMarketDataProvider:
+    chain = provider_from_settings(get_settings())
+    return chain if isinstance(chain, FallbackMarketDataProvider) else FallbackMarketDataProvider([chain])
+
+
+def get_market_chain() -> FallbackMarketDataProvider:
+    """FastAPI dependency: the price and results providers (overridden in tests)."""
+    return _market_chain()
+
+
+MarketChain = Annotated[FallbackMarketDataProvider, Depends(get_market_chain)]
+
+
+class NotInPowerBiError(AppError):
+    status_code = 409
+    code = "not_in_power_bi"
 Ticker = Annotated[str, Path(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9&.\-]+$",
                              description="NSE symbol by default; BSE scrip id or code with exchange=BSE")]
 ExchangeParam = Annotated[Exchange | None, Query(description="Restrict lookup to one exchange")]
@@ -170,6 +200,25 @@ def get_analysis(conn: DbConnection, ticker: Ticker) -> AnalysisResponse:
     return ContentQueryService(conn).analysis(ticker)
 
 
+@router.get("/{ticker}/live/prices", response_model=LivePricesResponse, responses={
+    **_ERRORS, 503: {"model": ErrorResponse, "description": "The price providers aren't answering"}})
+def live_prices(conn: DbConnection, ticker: Ticker, chain: MarketChain, response: Response) -> LivePricesResponse:
+    """Five years of daily prices fetched from the providers right now, for a company that isn't in
+    Power BI. Nothing is saved. Fetched first so the page can show a price straight away."""
+    response.headers["Cache-Control"] = "no-store"
+    return LiveService(conn, chain).prices(ticker)
+
+
+@router.get("/{ticker}/live/financials", response_model=LiveFinancialsResponse, responses={
+    **_ERRORS, 503: {"model": ErrorResponse, "description": "The results providers aren't answering"}})
+def live_financials(conn: DbConnection, ticker: Ticker, chain: MarketChain,
+                    response: Response) -> LiveFinancialsResponse:
+    """Quarterly and annual results with the key numbers, fetched right now. Nothing is saved and
+    IndianAPI's monthly allowance isn't used."""
+    response.headers["Cache-Control"] = "no-store"
+    return LiveService(conn, chain).financials(ticker)
+
+
 @router.post("/{ticker}/refresh", response_model=RefreshResponse, status_code=202,
              responses={**_ERRORS, 200: {"model": RefreshResponse,
                                          "description": "A refresh finished moments ago; it is returned as-is"}})
@@ -182,7 +231,12 @@ def refresh(
     time, and one that finished within the cooldown (15 minutes by default) is returned
     instead of starting another.
     """
-    company_id, _ = _company_id(conn, ticker)
+    company_id, name = _company_id(conn, ticker)
+    if not conn.execute(text("select is_tracked from app.companies where company_id = :id"),
+                        {"id": company_id}).scalar():
+        raise NotInPowerBiError(
+            f"{name} isn't in Power BI, so nothing is saved for it. Add it to Power BI to have it collected "
+            "and refreshed; until then its price and results are fetched live.")
     job, created = service.request_refresh(company_id)
     if created:
         background.add_task(service.run, job["job_id"])

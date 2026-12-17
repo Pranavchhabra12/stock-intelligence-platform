@@ -107,6 +107,25 @@ export interface Financials {
   periods: FinancialPeriod[];
 }
 
+export type PriceSnapshot = NonNullable<Summary["price"]>;
+
+/** A price fetched live for a company that isn't in Power BI. Nothing is stored. */
+export interface LivePrices {
+  company_name: string;
+  price: PriceSnapshot | null;
+  history: Prices;
+  saved: false;
+}
+
+/** Results and key numbers fetched live. Nothing is stored. */
+export interface LiveFinancials {
+  company_name: string;
+  quarterly: Financials;
+  annual: Financials;
+  metrics: KeyMetric[];
+  saved: false;
+}
+
 export interface NewsArticle {
   article_id: string;
   headline: string;
