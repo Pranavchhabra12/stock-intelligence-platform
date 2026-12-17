@@ -2,17 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import FinancialsTable from "@/components/FinancialsTable";
-import Flash from "@/components/Flash";
+import KeyNumbers from "@/components/KeyNumbers";
+import { LiveProvider } from "@/components/Live";
+import { LiveFinancials, LiveKeyNumbers, LivePriceChart, LiveQuote } from "@/components/LiveParts";
 import NewsList from "@/components/NewsList";
 import PriceChart from "@/components/PriceChartLazy";
 import QuoteBar from "@/components/QuoteBar";
+import QuoteBlock from "@/components/QuoteBlock";
 import RefreshPanel from "@/components/RefreshPanel";
 import TrackButton from "@/components/TrackButton";
 import ToneLegend from "@/components/ToneLegend";
 import ToneStrip from "@/components/ToneStrip";
 import { toneWord } from "@/lib/tone";
 import { ApiError, type CompanyPage as PageData, companyTag, maybe, PAGE_REVALIDATE, pagePath } from "@/lib/api";
-import { fmtDate, metricValue, rupees, signed } from "@/lib/format";
+import { fmtDate, rupees, signed } from "@/lib/format";
 
 type Params = { params: Promise<{ ticker: string }> };
 
@@ -24,9 +27,6 @@ const DOC_TYPES: Record<string, string> = {
   earnings_transcript: "Earnings call transcript",
   other_disclosure: "Disclosure",
 };
-
-const KEY_ORDER = ["market_cap", "pe_ratio", "pb_ratio", "dividend_yield", "roe", "eps_ttm", "revenue_ttm",
-  "net_profit_ttm", "revenue_growth_yoy", "profit_growth_yoy"];
 
 async function load(ticker: string) {
   // One request for the whole page; the API reads it all over one database connection.
@@ -67,12 +67,12 @@ export default async function CompanyPage({ params }: Params) {
   }
 
   const { company, summary, prices, quarterly, annual, news, sentiment, analysis, reports, jobs, tracking } = data;
-  // An untracked company opened for the first time has nothing stored yet: fetch it once.
-  const firstLook = !summary?.price && !(news?.articles.length);
   const price = summary?.price ?? null;
-  const metrics = new Map(summary?.metrics.map((m) => [m.code, m]));
-  const range = price?.high_52w && price.low_52w && price.high_52w > price.low_52w
-    ? ((price.close - price.low_52w) / (price.high_52w - price.low_52w)) * 100 : null;
+  // A company that isn't in Power BI is never stored: its price and results are fetched live, price first.
+  // A company just added has nothing stored until its first refresh finishes, so it is shown live meanwhile.
+  const live = !company.is_tracked || !price;
+  const exchange = summary?.listing.exchange ?? company.listings.find((l) => l.exchange === "NSE")?.exchange
+    ?? company.listings[0]?.exchange;
   const report = analysis?.reports[0];
   const moveText = price?.change != null && price.change_pct != null
     ? `${price.change >= 0 ? "▲" : "▼"} ${signed(price.change)} (${signed(price.change_pct)}%)` : null;
@@ -82,7 +82,7 @@ export default async function CompanyPage({ params }: Params) {
   }), { pos: 0, neu: 0, neg: 0 });
 
   return (
-    <>
+    <LiveProvider ticker={ticker} enabled={live}>
       <QuoteBar name={company.company_name} price={price ? rupees(price.close) : null} move={moveText}
                 moveClass={moveClass} />
       <section className="company-head">
@@ -104,38 +104,7 @@ export default async function CompanyPage({ params }: Params) {
           )}
         </div>
 
-        {price ? (
-          <div className="quote" id="quote-anchor">
-            <div>
-              <p className="num last"><Flash value={rupees(price.close)} /></p>
-              <p className="when">Close on {fmtDate(price.trade_date)}, {summary?.listing.exchange}</p>
-            </div>
-            {moveText && (
-              <p className={`num move ${moveClass}`}>
-                <Flash value={moveText} />
-                <span className="visually-hidden"> from the previous close</span>
-              </p>
-            )}
-            {range != null && (
-              <div className="range52">
-                <span className="small muted">52-week range</span>
-                <div className="bar" role="img"
-                     aria-label={`Current price is ${Math.round(range)}% of the way from the 52-week low to the high`}>
-                  <i style={{ left: `calc(${range}% - 1.5px)` }} />
-                </div>
-                <div className="ends num">
-                  <span>{rupees(price.low_52w, 0)}</span><span>{rupees(price.high_52w, 0)}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="empty-state" id="quote-anchor">
-            {firstLook
-              ? "This is the first time anyone has opened this company, so its prices, results and news are being fetched now. It takes about a minute."
-              : "No prices stored for this company yet. Use “Refresh this company” to fetch them."}
-          </p>
-        )}
+        {live ? <LiveQuote exchange={exchange} /> : <QuoteBlock price={price!} exchange={exchange} />}
 
         <div className="tone-block">
           <div className="tone-caption">
@@ -166,9 +135,11 @@ export default async function CompanyPage({ params }: Params) {
       <div className="layout">
         <div>
           {/* Starts over when a refresh brings a new price, so the chart doesn't keep showing the old end date. */}
-          <PriceChart key={`${prices?.count}-${prices?.prices.at(-1)?.trade_date}-${prices?.prices.at(-1)?.close}`}
-                      ticker={ticker} initial={prices} />
-          <FinancialsTable quarterly={quarterly} annual={annual} />
+          {live ? <LivePriceChart ticker={ticker} /> : (
+            <PriceChart key={`${prices?.count}-${prices?.prices.at(-1)?.trade_date}-${prices?.prices.at(-1)?.close}`}
+                        ticker={ticker} initial={prices} />
+          )}
+          {live ? <LiveFinancials /> : <FinancialsTable quarterly={quarterly} annual={annual} />}
 
           <section className="section report" aria-labelledby="report-h">
             <header><h2 id="report-h">From the annual report</h2></header>
@@ -215,26 +186,29 @@ export default async function CompanyPage({ params }: Params) {
         <aside className="aside" aria-label="Key numbers and update">
           <section className="section" aria-labelledby="key-h">
             <header><h2 id="key-h">Key numbers</h2></header>
-            {summary ? (
-              <dl className="metrics">
-                {KEY_ORDER.map((code) => metrics.get(code)).filter(Boolean).map((m) => (
-                  <div key={m!.code}>
-                    <dt>{m!.label}</dt>
-                    <dd className="num"><Flash value={metricValue(m!.unit, m!.value)} /></dd>
-                    {(m!.basis || m!.note) && (
-                      <span className="basis">{m!.value == null ? m!.note : `Based on ${m!.basis}`}</span>
-                    )}
-                  </div>
-                ))}
-              </dl>
-            ) : (
+            {live ? <LiveKeyNumbers /> : summary ? <KeyNumbers metrics={summary.metrics} /> : (
               <p className="empty-state">Key numbers aren’t available right now.</p>
             )}
-            <p className="source">Worked out from the latest stored price and reported results.</p>
+            <p className="source">
+              {live ? "Worked out from the latest price and reported results, fetched just now."
+                : "Worked out from the latest stored price and reported results."}
+            </p>
           </section>
 
-          <RefreshPanel ticker={ticker} lastJob={jobs?.jobs[0] ?? null} lastRefreshed={data.last_refreshed_at}
-                        autoStart={firstLook} />
+          {company.is_tracked ? (
+            <RefreshPanel ticker={ticker} lastJob={jobs?.jobs[0] ?? null} lastRefreshed={data.last_refreshed_at} />
+          ) : (
+            <section className="section" aria-labelledby="live-h">
+              <header><h2 id="live-h">Live view</h2></header>
+              <p className="small">
+                This company isn’t in Power BI, so its price and results are fetched fresh each time you open
+                the page. Nothing is saved.
+              </p>
+              <p className="source">
+                Add it to Power BI to keep its data, update it every day and get news tone and an AI summary.
+              </p>
+            </section>
+          )}
 
           {reports && reports.documents.length > 0 && (
             <section className="section" aria-labelledby="docs-h">
@@ -255,7 +229,7 @@ export default async function CompanyPage({ params }: Params) {
           )}
         </aside>
       </div>
-    </>
+    </LiveProvider>
   );
 }
 

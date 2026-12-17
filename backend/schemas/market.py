@@ -108,3 +108,24 @@ class SummaryResponse(BaseModel):
     metrics: list[KeyMetric]
     sources: list[SourceInfo] = Field(default_factory=list)
     data_note: str = DATA_NOTE
+
+
+class LivePricesResponse(BaseModel):
+    """A company's price fetched from the providers just now. Nothing is stored."""
+
+    company_id: UUID
+    company_name: str
+    price: PriceSnapshot | None = None
+    history: PriceHistoryResponse
+    saved: bool = Field(False, description="Always false: a live look never writes to the database")
+
+
+class LiveFinancialsResponse(BaseModel):
+    """Results and key numbers fetched from the providers just now. Nothing is stored."""
+
+    company_id: UUID
+    company_name: str
+    quarterly: FinancialsResponse
+    annual: FinancialsResponse
+    metrics: list[KeyMetric]
+    saved: bool = Field(False, description="Always false: a live look never writes to the database")
