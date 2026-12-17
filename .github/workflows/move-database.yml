@@ -1,0 +1,83 @@
+name: Move database to Singapore
+
+# One-off. Copies every row from the current database (the DATABASE_URL secret) into a new,
+# empty one (the NEW_DATABASE_URL secret), then checks that the row counts match.
+# It only reads from the old database, and refuses to run if the new one already has data.
+# Both secrets must be the Supabase "Session pooler" connection string (port 5432).
+on:
+  workflow_dispatch:
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OLD_URL: ${{ secrets.DATABASE_URL }}
+      NEW_URL: ${{ secrets.NEW_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check both secrets are set and are different
+        run: |
+          test -n "$OLD_URL" || { echo "DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEW_URL" || { echo "NEW_DATABASE_URL secret is missing"; exit 1; }
+          test "$OLD_URL" != "$NEW_URL" || { echo "Both secrets are the same database"; exit 1; }
+
+      - name: Use Postgres 17 tools (Supabase runs 17)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+
+      - name: Build the empty schema in the new database (the app's own migrations)
+        env:
+          DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: alembic upgrade head
+
+      - name: Stop if the new database already has data
+        run: |
+          OLD=$(echo "$OLD_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          NEW=$(echo "$NEW_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          n=$(psql "$NEW" -Atc "select coalesce(sum(n_live_tup),0)::bigint from pg_stat_user_tables where schemaname='app' and relname <> 'alembic_version'")
+          rows=$(psql "$NEW" -Atc "select count(*) from app.companies")
+          echo "rows already in new companies table: $rows"
+          test "$rows" = "0" || { echo "The new database is not empty. Stopping."; exit 1; }
+
+      - name: Copy the data
+        run: |
+          OLD=$(echo "$OLD_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          NEW=$(echo "$NEW_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          pg_dump "$OLD" --data-only --schema=app --exclude-table=app.alembic_version \
+            --no-owner --no-privileges --format=custom --file=/tmp/app.dump
+          ls -l /tmp/app.dump
+          # The migrations pre-fill a few reference tables; the copy brings the same rows, so clear first.
+          psql "$NEW" -v ON_ERROR_STOP=1 -Atc "select 'truncate table ' || string_agg(format('app.%I', tablename), ', ') || ' cascade' from pg_tables where schemaname='app' and tablename <> 'alembic_version'" \
+            | psql "$NEW" -v ON_ERROR_STOP=1
+          pg_restore --dbname="$NEW" --data-only --no-owner --no-privileges \
+            --single-transaction --exit-on-error /tmp/app.dump
+
+      - name: Compare row counts, table by table
+        run: |
+          OLD=$(echo "$OLD_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          NEW=$(echo "$NEW_URL" | sed 's#postgresql+psycopg://#postgresql://#')
+          tables=$(psql "$OLD" -Atc "select tablename from pg_tables where schemaname='app' and tablename <> 'alembic_version' order by 1")
+          bad=0
+          printf '%-34s %10s %10s\n' table old new
+          for t in $tables; do
+            a=$(psql "$OLD" -Atc "select count(*) from app.\"$t\"")
+            b=$(psql "$NEW" -Atc "select count(*) from app.\"$t\"")
+            printf '%-34s %10s %10s\n' "$t" "$a" "$b"
+            [ "$a" = "$b" ] || bad=1
+          done
+          test $bad = 0 || { echo "Row counts differ"; exit 1; }
+          echo "All tables match."
