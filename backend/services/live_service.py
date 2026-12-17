@@ -8,6 +8,8 @@ company to Power BI is what makes it stored, collected every day and analysed by
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -38,6 +40,12 @@ logger = logging.getLogger(__name__)
 
 HISTORY_DAYS = 365 * 5 + 2
 RATIONED_RESULTS = "indianapi"
+# IndianAPI's free plan is 500 requests a month, so its answers are kept in memory (not the database)
+# for a few hours, and it is asked only about companies Yahoo can't give in rupees.
+RUPEE_RESULTS_TTL = 6 * 3600
+RUPEE_RESULTS_MAX = 200
+_rupee_results: dict[tuple[str, str], tuple[float, str, list[FinancialPeriodData]]] = {}
+_rupee_lock = threading.Lock()
 QUARTERS_SHOWN = 8
 YEARS_SHOWN = 5
 
@@ -144,12 +152,42 @@ class LiveService:
 
     def _fetch_results(self, key: ListingKey, ticker: str) -> tuple[str, list[FinancialPeriodData]]:
         try:
-            return self.chain.first_available(
+            source, periods = self.chain.first_available(
                 "financials", lambda p: p.get_financials(key), self.chain.financial_providers,
                 frozenset({RATIONED_RESULTS}))
         except ProviderError as exc:
             logger.warning("live_results_failed", extra={"ticker": ticker, "error": str(exc)})
             raise ServiceUnavailableError("The results providers aren't answering right now.") from exc
+        # Yahoo gives some companies (IT firms) in dollars, which it converts; the second provider
+        # reports in rupees, so it is preferred for those, and for any company whose currency is unknown.
+        if any(p.reported_currency != "INR" for p in periods):
+            better = self._rupee_results(key, ticker)
+            if better is not None:
+                return better
+        return source, periods
+
+    def _rupee_results(self, key: ListingKey, ticker: str) -> tuple[str, list[FinancialPeriodData]] | None:
+        cache_key = (key.exchange, key.symbol)
+        now = time.monotonic()
+        with _rupee_lock:
+            hit = _rupee_results.get(cache_key)
+            if hit and now - hit[0] < RUPEE_RESULTS_TTL:
+                return hit[1], hit[2]
+        rationed = [p for p in self.chain.results_first if p.source_code == RATIONED_RESULTS]
+        if not rationed:
+            return None
+        try:
+            source, periods = self.chain.first_available("financials", lambda p: p.get_financials(key), rationed)
+        except ProviderError as exc:
+            logger.warning("live_rupee_results_failed", extra={"ticker": ticker, "error": str(exc)})
+            return None
+        if not periods:
+            return None
+        with _rupee_lock:
+            if len(_rupee_results) >= RUPEE_RESULTS_MAX:
+                _rupee_results.pop(min(_rupee_results, key=lambda k: _rupee_results[k][0]))
+            _rupee_results[cache_key] = (now, source, periods)
+        return source, periods
 
     @staticmethod
     def _periods(periods: list[FinancialPeriodData], kind: str) -> list[key_metrics.Period]:

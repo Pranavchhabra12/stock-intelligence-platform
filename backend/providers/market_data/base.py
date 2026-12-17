@@ -78,6 +78,9 @@ class FinancialPeriodData:
     period_type: PeriodType
     period_end: date
     metrics: dict[str, Decimal] = field(default_factory=dict)
+    #: currency the source reported in: "INR", another code when the amounts were converted to rupees
+    #: from it, or "unknown" when the source couldn't say (the amounts are then used as given)
+    reported_currency: str = "INR"
 
 
 @dataclass(frozen=True)
