@@ -284,3 +284,21 @@ def test_short_ranges_accept_any_rows() -> None:
     # A daily update covers 1-2 days; one row is a complete answer.
     chain = FallbackMarketDataProvider([FakeProvider("yfinance", thin_prices=True), FakeProvider("upstox")])
     assert chain.get_price_history(NSE, date(2026, 11, 19), date(2026, 11, 20)).source_code == "yfinance"
+
+
+def test_upstox_sends_the_token_and_drops_it_if_rejected() -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        if request.headers.get("authorization"):
+            return httpx.Response(401)
+        return httpx.Response(200, json={"status": "success", "data": {"candles": []}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), headers={"Authorization": "Bearer t0ken"})
+    adapter = UpstoxMarketDataAdapter(client=client, min_interval_seconds=0, sleep=NO_SLEEP)
+    assert adapter.get_price_history(NSE, date(2026, 11, 19), date(2026, 11, 20)).bars == []
+    assert seen == ["Bearer t0ken", None]
+
+    token_adapter = UpstoxMarketDataAdapter(token="abc")
+    assert token_adapter.client.headers["Authorization"] == "Bearer abc"

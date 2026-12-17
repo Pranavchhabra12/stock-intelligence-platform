@@ -28,5 +28,7 @@ services:
         sync: false
       - key: INDIANAPI_KEY     # company results; the refresh button uses it too
         sync: false
+      - key: UPSTOX_ANALYTICS_TOKEN  # optional, read-only, lasts a year; prices work without it
+        sync: false
       - key: INTERNAL_API_KEY  # same value as on Vercel, so page renders aren't rate limited as one client
         sync: false

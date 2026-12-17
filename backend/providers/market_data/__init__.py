@@ -5,7 +5,9 @@ from __future__ import annotations
 from backend.providers.market_data.base import MarketDataProvider
 
 
-def get_market_data_provider(code: str, eodhd_api_key: str | None = None) -> MarketDataProvider:
+def get_market_data_provider(
+    code: str, eodhd_api_key: str | None = None, upstox_token: str | None = None,
+) -> MarketDataProvider:
     if code == "yfinance":
         from backend.providers.market_data.yahoo import YahooMarketDataAdapter
 
@@ -13,7 +15,7 @@ def get_market_data_provider(code: str, eodhd_api_key: str | None = None) -> Mar
     if code == "upstox":
         from backend.providers.market_data.upstox import UpstoxMarketDataAdapter
 
-        return UpstoxMarketDataAdapter()
+        return UpstoxMarketDataAdapter(token=upstox_token)
     if code == "eodhd":
         if not eodhd_api_key:
             raise ValueError("eodhd needs EODHD_API_KEY")
@@ -25,6 +27,7 @@ def get_market_data_provider(code: str, eodhd_api_key: str | None = None) -> Mar
 
 def build_market_data_provider(
     codes: list[str], eodhd_api_key: str | None = None, indianapi_key: str | None = None,
+    upstox_token: str | None = None,
 ) -> MarketDataProvider:
     """Providers in priority order, wrapped in a fallback chain.
 
@@ -34,7 +37,7 @@ def build_market_data_provider(
     from backend.providers.market_data.fallback import FallbackMarketDataProvider
 
     providers = [
-        get_market_data_provider(code, eodhd_api_key)
+        get_market_data_provider(code, eodhd_api_key, upstox_token)
         for code in codes
         if not (code == "eodhd" and not eodhd_api_key)
     ]
@@ -49,4 +52,5 @@ def build_market_data_provider(
 def provider_from_settings(settings) -> MarketDataProvider:  # noqa: ANN001 - avoids importing config here
     secret = lambda s: s.get_secret_value() if s else None  # noqa: E731
     return build_market_data_provider(settings.market_data_provider_codes, secret(settings.eodhd_api_key),
-                                      secret(getattr(settings, "indianapi_key", None)))
+                                      secret(getattr(settings, "indianapi_key", None)),
+                                      secret(getattr(settings, "upstox_analytics_token", None)))

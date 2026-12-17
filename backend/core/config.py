@@ -29,8 +29,11 @@ class Settings(BaseSettings):
     internal_api_key: SecretStr | None = None
 
     # Phase 2: market data. Providers are tried in this order for prices.
-    market_data_providers: str = "yfinance,upstox,eodhd"
+    market_data_providers: str = "upstox,yfinance,eodhd"
     eodhd_api_key: SecretStr | None = None
+    # Upstox Analytics Token (read-only, lasts a year). Optional: the candle endpoint also answers
+    # without it, but with it the requests are made as the account instead of anonymously.
+    upstox_analytics_token: SecretStr | None = None
     # IndianAPI.in: company results (quarterly and annual). Optional; Yahoo is used without it.
     indianapi_key: SecretStr | None = None
     # GDELT news search: off by default (it refuses GitHub's servers). Fine to turn on locally.

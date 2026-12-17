@@ -34,7 +34,7 @@ An AI-assisted research platform for Indian listed companies (NSE/BSE). Search a
 ## Architecture highlights
 
 - **One company, many listings.** A company listed on both NSE and BSE is one row in `companies` with two rows in `company_listings`; ISIN sits on the listing because it identifies a security, not a company.
-- **Provider adapters with fallback.** Every data source sits behind one interface. Prices are tried in order (Yahoo Finance → Upstox → EODHD); if one is down or has no data, the next is used, and each stored row records which provider supplied it.
+- **Provider adapters with fallback.** Every data source sits behind one interface. Prices are tried in order (Upstox → Yahoo Finance → EODHD); if one is down or has no data, the next is used, and each stored row records which provider supplied it.
 - **News linked to companies, not just stored.** Headlines from publisher feeds, Google News and BSE filings are matched to companies by name, short name or BSE code, scored for relevance and stored once even when syndicated under several URLs.
 - **Reports as searchable text.** Annual reports and results PDFs are downloaded once, checked by hash, and split into page-referenced chunks ready for AI analysis in Phase 4.
 - **AI that can be checked.** Gemini rates each headline's tone for the company it's about and summarises annual reports. Answers must match a JSON schema; every summary point cites report pages, and any figure that isn't in the report text is dropped. Each result records its model and prompt version.
@@ -130,7 +130,7 @@ The database runs on Supabase (free plan). Data collection for the hosted demo r
 |---|---|---|
 | Manual seed | Company identifiers | From public exchange and company pages |
 | Yahoo Finance (`yfinance`) | Prices (primary), financials, dividends and splits | Unofficial; personal and educational use |
-| Upstox historical candles | Prices (fallback 1) | Public endpoint, no key; keyed by ISIN |
+| Upstox historical candles | Prices (first choice) | Works without a key; an optional read-only Analytics Token (`UPSTOX_ANALYTICS_TOKEN`) is sent when set; keyed by ISIN |
 | EODHD free plan | Prices (fallback 2, optional) | Needs a free API key; 20 calls/day, last year only |
 | Economic Times, Mint RSS | Market and company news | Headline, link and the feed's short description only |
 | Google News search RSS | Company news | Headline, publisher and link; only headlines that name the company are kept |
