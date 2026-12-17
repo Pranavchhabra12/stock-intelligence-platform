@@ -1,7 +1,8 @@
 """Upstox historical candles. First choice for prices.
 
 The Historical Candle Data V3 endpoint answers without an account, and also with an Analytics
-Token (sent as a Bearer header when one is configured). It is keyed by exchange segment + ISIN, e.g. NSE_EQ|INE002A01018.
+Token (sent as a Bearer header when one is configured). It is keyed by exchange segment + ISIN,
+e.g. NSE_EQ|INE002A01018.
 
 Price basis, checked against Yahoo on five years of data (Nov 2026): closes
 agree to ~0.04% on average across bonus issues (e.g. Reliance's 1:1 bonus in
