@@ -32,7 +32,7 @@ from backend.providers.market_data.validation import make_bar
 from backend.providers.retry import CallPolicy
 
 BASE_URL = "https://api.upstox.com/v3/historical-candle"
-CHUNK_DAYS = 365  # ask for at most a year per request
+CHUNK_DAYS = 3650  # daily candles: the endpoint returns up to ten years in one request (checked: 5 years, 0.14 s)
 _SEGMENT = {"NSE": "NSE_EQ", "BSE": "BSE_EQ"}
 
 

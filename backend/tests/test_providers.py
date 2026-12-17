@@ -172,7 +172,7 @@ def test_upstox_builds_isin_key_and_parses_candles() -> None:
     assert [b.trade_date for b in history.bars] == [date(2026, 11, 20)]
 
 
-def test_upstox_requests_in_yearly_chunks() -> None:
+def test_upstox_requests_in_ten_year_chunks() -> None:
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -180,7 +180,9 @@ def test_upstox_requests_in_yearly_chunks() -> None:
         return httpx.Response(200, json={"status": "success", "data": {"candles": []}})
 
     upstox_with(handler).get_price_history(NSE, date(2024, 1, 1), date(2026, 6, 30))
-    assert len(calls) == 3
+    assert len(calls) == 1
+    upstox_with(handler).get_price_history(NSE, date(2010, 1, 1), date(2026, 6, 30))
+    assert len(calls) == 3  # 1 + 2 chunks
 
 
 def test_upstox_retries_server_errors_but_not_bad_requests() -> None:
