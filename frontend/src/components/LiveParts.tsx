@@ -52,9 +52,8 @@ export function LiveFinancials() {
   if (results.status === "ready") {
     return (
       <FinancialsTable quarterly={results.data.quarterly} annual={results.data.annual}
-                       note="Fetched live from Yahoo Finance, which lists some companies, mostly IT firms that earn in
-                         dollars, in US dollars instead of rupees. Companies added to Power BI get rupee results from
-                         IndianAPI." />
+                       note="Fetched live from Yahoo Finance. Companies that report in dollars, mostly IT firms, are converted
+                         to rupees at today’s exchange rate, so their figures are approximate." />
     );
   }
   return (
