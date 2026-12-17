@@ -3,7 +3,7 @@
 Idempotent and incremental:
 - prices are fetched from the day after the last stored date (or a backfill
   window for a new listing) and upserted;
-- providers are tried in order (Yahoo, then Upstox, then EODHD if configured);
+- providers are tried in order (Upstox, then Yahoo, then EODHD if configured);
   each row records the provider that actually supplied it;
 - if a NEW split or bonus appears, the whole history is re-fetched, because the
   provider has rescaled every earlier price;

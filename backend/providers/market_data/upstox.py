@@ -1,7 +1,7 @@
-"""Upstox historical candles. First fallback for prices.
+"""Upstox historical candles. First choice for prices.
 
-The Historical Candle Data V3 endpoint is public (no account or token needed)
-and is keyed by exchange segment + ISIN, e.g. NSE_EQ|INE002A01018.
+The Historical Candle Data V3 endpoint answers without an account, and also with an Analytics
+Token (sent as a Bearer header when one is configured). It is keyed by exchange segment + ISIN, e.g. NSE_EQ|INE002A01018.
 
 Price basis, checked against Yahoo on five years of data (Nov 2026): closes
 agree to ~0.04% on average across bonus issues (e.g. Reliance's 1:1 bonus in
@@ -42,9 +42,12 @@ class UpstoxMarketDataAdapter(MarketDataProvider):
 
     def __init__(
         self, client: httpx.Client | None = None, min_interval_seconds: float = 0.5, max_attempts: int = 3,
-        sleep: Callable[[float], None] = time.sleep,
+        sleep: Callable[[float], None] = time.sleep, token: str | None = None,
     ) -> None:
-        self.client = client or httpx.Client(timeout=20, headers={"Accept": "application/json"})
+        headers = {"Accept": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        self.client = client or httpx.Client(timeout=20, headers=headers)
         self.policy = CallPolicy(self.source_code, min_interval_seconds, max_attempts, sleep)
 
     def instrument_key(self, listing: ListingKey) -> str:
@@ -57,6 +60,10 @@ class UpstoxMarketDataAdapter(MarketDataProvider):
     def _fetch(self, key: str, start: date, end: date) -> list[list]:
         url = f"{BASE_URL}/{quote(key, safe='')}/days/1/{end.isoformat()}/{start.isoformat()}"
         response = self.client.get(url)
+        if response.status_code in (401, 403) and "Authorization" in self.client.headers:
+            # An expired or revoked token must not stop prices: the endpoint also answers anonymously.
+            del self.client.headers["Authorization"]
+            response = self.client.get(url)
         if response.status_code in (400, 404):
             raise ProviderError(f"upstox rejected {key}: HTTP {response.status_code}")
         response.raise_for_status()  # 429 / 5xx -> retried by the policy
