@@ -169,7 +169,7 @@ class YahooMarketDataAdapter(MarketDataProvider):
                                 metrics[code] = money(value)
                                 break
 
-        rate = self._rupees_per_unit(ticker, symbol)
+        currency, rate = self._rupees_per_unit(ticker, symbol)
         if rate is not None:
             for metrics in periods.values():
                 for code in MONEY_CODES:
@@ -177,30 +177,31 @@ class YahooMarketDataAdapter(MarketDataProvider):
                         metrics[code] = money(float(metrics[code]) * rate)
 
         return [
-            FinancialPeriodData(period_type=pt, period_end=end, metrics=m)
+            FinancialPeriodData(period_type=pt, period_end=end, metrics=m, reported_currency=currency)
             for (pt, end), m in sorted(periods.items())
             if m
         ]
 
-    def _rupees_per_unit(self, ticker: Any, symbol: str) -> float | None:
-        """Yahoo gives some companies' statements in the currency they also report in (Infosys and
-        other IT firms in US dollars). Returns today's rupees per unit of that currency, or None when
-        the statements are already in rupees or the currency can't be told (then they are used as they
-        are). Past quarters are converted at today's rate, so those figures are approximate."""
+    def _rupees_per_unit(self, ticker: Any, symbol: str) -> tuple[str, float | None]:
+        """(currency, rate). Yahoo gives some companies' statements in the currency they also report
+        in (Infosys and other IT firms in US dollars). The rate is today's rupees per unit of that
+        currency, or None when the statements are already in rupees or the currency can't be told
+        ("unknown": they are then used as they are). Past quarters are converted at today's rate,
+        so those figures are approximate."""
         try:
             info = self.policy.call("info", symbol, lambda: ticker.info) or {}
         except ProviderError:
-            return None
+            return "unknown", None
         currency = str(info.get("financialCurrency") or "INR").upper()
         if currency == "INR":
-            return None
+            return "INR", None
         pair = f"{currency}INR=X"
         closes = self.policy.call("fx", pair, lambda: self._ticker(pair).history(period="5d")["Close"])
         rate = finite(closes.dropna().iloc[-1]) if closes is not None and len(closes.dropna()) else None
         if not rate or rate <= 0:
             # Showing dollars as rupees would be wrong; no results is better.
             raise ProviderUnavailableError(f"yfinance has no {currency} to INR rate to convert {symbol}'s results")
-        return rate
+        return currency, rate
 
     # ---------- profile ----------
 
