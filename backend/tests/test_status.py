@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from backend.core.config import Settings
-from backend.services.status_service import SCHEDULES, StatusService, _age, _fresh, missed_runs, next_run
+from backend.services.status_service import (
+    SCHEDULES, StatusService, _age, _fresh, _fresh_weekdays, missed_runs, next_run, weekday_age,
+)
 
 NOW = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
 
@@ -102,3 +104,16 @@ def test_weekends_are_not_failures() -> None:
     check = {c.name: c for c in StatusService(None, service().settings, now=sunday)._checks(weekend)}[
         "Hourly news run (weekdays, 9:00 to 19:00 IST)"]
     assert check.status == "ok" and "Next run Mon 23 Nov, 09:00 IST" in check.detail
+
+
+def test_news_and_ai_do_not_go_amber_just_because_of_a_weekend() -> None:
+    friday_evening = datetime(2026, 12, 18, 14, 0, tzinfo=UTC)        # Fri 19:30 IST, the last run of the week
+    sunday = datetime(2026, 12, 20, 4, 37, tzinfo=UTC)                # Sun 10:07 IST, 38 hours later
+    assert weekday_age(friday_evening, sunday) < timedelta(hours=5)
+    day, three = timedelta(hours=30), timedelta(days=3)
+    assert _fresh(friday_evening, sunday, day, three) == "warning"    # the plain check flags it
+    assert _fresh_weekdays(friday_evening, sunday, day, three) == "ok"
+    # a missed weekday still counts: Tuesday noon with nothing since Friday is 40 weekday hours old
+    tuesday_noon = datetime(2026, 12, 22, 6, 30, tzinfo=UTC)
+    assert _fresh_weekdays(friday_evening, tuesday_noon, day, three) == "warning"
+    assert _fresh_weekdays(None, sunday, day, three) == "failed"

@@ -47,6 +47,28 @@ def _fresh(ts: datetime | None, now: datetime, ok_within: timedelta, warn_within
 
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+def weekday_age(ts: datetime, now: datetime) -> timedelta:
+    """How old ts is, not counting Saturdays and Sundays (IST): the scheduled runs skip them."""
+    start, end = ts.astimezone(IST), now.astimezone(IST)
+    if end <= start:
+        return timedelta(0)
+    skipped, day = timedelta(0), start.replace(hour=0, minute=0, second=0, microsecond=0)
+    while day < end:
+        nxt = day + timedelta(days=1)
+        if day.weekday() >= 5:
+            skipped += min(nxt, end) - max(day, start)
+        day = nxt
+    return (end - start) - skipped
+
+
+def _fresh_weekdays(ts: datetime | None, now: datetime, ok_within: timedelta, warn_within: timedelta) -> str:
+    """Like _fresh, for data that only updates on weekdays, so a weekend alone never counts as stale."""
+    if ts is None:
+        return "failed"
+    age = weekday_age(ts, now)
+    return "ok" if age <= ok_within else "warning" if age <= warn_within else "failed"
 # When GitHub is due to start each scheduled run: (hour, minute) in UTC on weekdays, matching
 # the cron lines in collect-data.yml and collect-feeds.yml.
 SCHEDULES: dict[str, tuple[str, tuple[tuple[int, int], ...]]] = {
@@ -177,7 +199,7 @@ class StatusService:
                        + (f" Backup sources supplied {f['fallback_rows_30d']} prices in the last 30 days."
                           if f["fallback_rows_30d"] else ""), price_ts))
 
-        c.append(Check("News", _fresh(f["latest_news_at"], now, day, timedelta(days=3)),
+        c.append(Check("News", _fresh_weekdays(f["latest_news_at"], now, day, timedelta(days=3)),
                        f"Last new article {_age(f['latest_news_at'], now)}; {f['news_last_24h']} in the last 24 hours.",
                        f["latest_news_at"]))
 
@@ -201,7 +223,7 @@ class StatusService:
             c.append(Check("AI (Gemini)", "warning", "No Gemini key is set, so AI tone and summaries are paused."))
         else:
             rejected, saved = f["ai_rejected_7d"] or 0, f["ai_saved_7d"] or 0
-            status = _fresh(f["latest_ai_at"], now, day, timedelta(days=3))
+            status = _fresh_weekdays(f["latest_ai_at"], now, day, timedelta(days=3))
             if status == "ok" and saved and rejected > saved * 0.2:
                 status = "warning"
             c.append(Check("AI (Gemini)", status,
