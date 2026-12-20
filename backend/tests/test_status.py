@@ -9,7 +9,14 @@ from sqlalchemy import Engine
 
 from backend.core.config import Settings
 from backend.services.status_service import (
-    SCHEDULES, StatusService, _age, _fresh, _fresh_weekdays, missed_runs, next_run, weekday_age,
+    SCHEDULES,
+    StatusService,
+    _age,
+    _fresh,
+    _fresh_weekdays,
+    missed_runs,
+    next_run,
+    weekday_age,
 )
 
 NOW = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
