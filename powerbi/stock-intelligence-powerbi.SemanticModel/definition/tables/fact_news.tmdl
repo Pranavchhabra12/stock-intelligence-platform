@@ -1,0 +1,141 @@
+table fact_news
+	lineageTag: 542010c6-3406-4fb5-a83d-71b8a85d59fb
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 3cb308a4-e445-417a-a58f-e432905383ef
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column article_id
+		dataType: string
+		isHidden
+		lineageTag: 3617b58c-2cf5-4826-bc57-82af801a5577
+		summarizeBy: none
+		sourceColumn: article_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column published_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d569db6a-aeac-4cff-bf4b-39ccc9faebcb
+		summarizeBy: none
+		sourceColumn: published_date
+
+		variation Variation
+			isDefault
+			relationship: abac1ee4-d847-483d-a3d8-dafa1487a6ca
+			defaultHierarchy: LocalDateTable_71829674-5254-413f-8e7e-4efa8b982783.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column published_at_ist
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: cdbb3fe4-8eae-469e-a5fc-a01f19bd54ab
+		summarizeBy: none
+		sourceColumn: published_at_ist
+
+		variation Variation
+			isDefault
+			relationship: 6c30e506-1311-47d7-b43f-8841b92b056a
+			defaultHierarchy: LocalDateTable_5f04a234-55e2-4d1c-a625-513b9c38b12e.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column headline
+		dataType: string
+		lineageTag: 87ab8a20-04d1-4cb7-82d2-38f19c2c627a
+		summarizeBy: none
+		sourceColumn: headline
+
+		annotation SummarizationSetBy = Automatic
+
+	column publisher
+		dataType: string
+		lineageTag: 9fb2adfa-ffa5-4d6f-9e0a-dada898f831a
+		summarizeBy: none
+		sourceColumn: publisher
+
+		annotation SummarizationSetBy = Automatic
+
+	column canonical_url
+		dataType: string
+		lineageTag: a0186b27-274f-4ac2-b137-5dbae8b3df88
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: canonical_url
+
+		annotation SummarizationSetBy = Automatic
+
+	column relevance_score
+		dataType: double
+		lineageTag: a236785c-5c28-41f9-a8d6-4d21f5e967a6
+		summarizeBy: sum
+		sourceColumn: relevance_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mention_type
+		dataType: string
+		lineageTag: e6852ca8-e17a-4659-9bb0-4208f906e7ad
+		summarizeBy: none
+		sourceColumn: mention_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column sentiment_label
+		dataType: string
+		lineageTag: eba13650-f316-4042-b12b-528d5e78f69d
+		summarizeBy: none
+		sourceColumn: sentiment_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column sentiment_score
+		dataType: double
+		lineageTag: 2e6b5c91-26a0-4bb3-980c-e364bbffd87f
+		summarizeBy: sum
+		sourceColumn: sentiment_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column tone_reason
+		dataType: string
+		lineageTag: 1751f158-2c39-4fb7-9af6-f81f19a532e7
+		summarizeBy: none
+		sourceColumn: tone_reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column Tone = IF ( ISBLANK ( fact_news[sentiment_label] ), "Not scored", SWITCH ( fact_news[sentiment_label], "positive", "Positive", "negative", "Negative", "neutral", "Neutral", fact_news[sentiment_label] ) )
+		lineageTag: 9e9d54d3-6663-4af7-9e52-014e9b6a4d57
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Headline and reason' = fact_news[headline] & IF ( ISBLANK ( fact_news[tone_reason] ), "", "  —  AI: " & fact_news[tone_reason] )
+		lineageTag: 8b0be5af-a2cc-48ba-991f-5afd350f95e8
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics fact_news' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_fact_news = Source{[Schema="analytics",Item="fact_news"]}[Data]
+				in
+				    analytics_fact_news
+

@@ -1,0 +1,65 @@
+table dim_date
+	lineageTag: 69a008da-7cf5-4589-85cc-569dac2e13ac
+	dataCategory: Time
+
+	column Date
+		isUnique
+		formatString: d mmm yyyy
+		lineageTag: f4b09a91-17ab-4a65-866d-a5433aed452f
+		isNameInferred
+		sourceColumn: [Date]
+
+	column Year
+		lineageTag: 19b0931e-8f9c-4fb0-85cb-6fb75d6b809d
+		isNameInferred
+		sourceColumn: [Year]
+
+	column Month
+		lineageTag: dfe0465d-3e84-4f98-80b6-12cfd5d81a28
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: MonthKey
+
+	column MonthKey
+		isHidden
+		lineageTag: c9ec8773-de96-41bc-bc40-c18703bc1533
+		isNameInferred
+		sourceColumn: [MonthKey]
+
+	column FY
+		lineageTag: 0b6bfa49-f8bd-496d-9180-8bf4cc3ce7f3
+		isNameInferred
+		sourceColumn: [FY]
+
+	column 'FY Quarter'
+		lineageTag: 2bf6c2d1-da31-4b27-8554-311c2f976a5a
+		isNameInferred
+		sourceColumn: [FY Quarter]
+
+	column 'Week Start'
+		lineageTag: 5c5fa031-efa7-45a9-bd3b-b3943dedacde
+		isNameInferred
+		sourceColumn: [Week Start]
+
+	column 'Is Weekday'
+		lineageTag: b6a046a9-2dae-4527-a701-a3640310fed3
+		isNameInferred
+		sourceColumn: [Is Weekday]
+
+	partition dim_date = calculated
+		mode: import
+		source =
+				VAR FirstDay = DATE ( YEAR ( MIN ( fact_prices[trade_date] ) ), 1, 1 )
+				VAR LastDay  = TODAY ()
+				RETURN
+				ADDCOLUMNS (
+				    CALENDAR ( FirstDay, LastDay ),
+				    "Year",        YEAR ( [Date] ),
+				    "Month",       FORMAT ( [Date], "MMM yyyy" ),
+				    "MonthKey",    YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+				    "FY",          "FY" & RIGHT ( YEAR ( [Date] ) + IF ( MONTH ( [Date] ) >= 4, 1, 0 ), 2 ),
+				    "FY Quarter",  "Q" & ( QUOTIENT ( MOD ( MONTH ( [Date] ) + 8, 12 ), 3 ) + 1 ),
+				    "Week Start",  [Date] - WEEKDAY ( [Date], 2 ) + 1,
+				    "Is Weekday",  WEEKDAY ( [Date], 2 ) <= 5
+				)
+

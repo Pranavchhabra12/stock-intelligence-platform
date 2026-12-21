@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "stock-intelligence-powerbi"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "af39b4a3-c667-4613-a9c8-7c81202ddbf5"
+  }
+}

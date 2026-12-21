@@ -1,0 +1,12 @@
+table 'Refresh Info'
+	lineageTag: 352a01a5-12e0-4d18-a762-6ec3e10f9daf
+
+	column 'Refreshed at'
+		lineageTag: 9876e62d-abf3-4ba6-80a5-908c47309710
+		isNameInferred
+		sourceColumn: [Refreshed at]
+
+	partition 'Refresh Info' = calculated
+		mode: import
+		source = ROW ( "Refreshed at", NOW () )
+

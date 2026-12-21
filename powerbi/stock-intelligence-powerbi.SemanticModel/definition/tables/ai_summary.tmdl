@@ -1,0 +1,108 @@
+table ai_summary
+	lineageTag: d18592d3-a787-4a5c-8bc3-7de796a25ce5
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 6edb98a0-af82-41c9-911f-4d6811793227
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column analysis_id
+		dataType: string
+		isHidden
+		lineageTag: df0d80d5-2e98-44f1-b0ec-b0c109563f27
+		summarizeBy: none
+		sourceColumn: analysis_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column document_title
+		dataType: string
+		lineageTag: ae0a6ddb-fc97-4204-9e72-9e458a378745
+		summarizeBy: none
+		sourceColumn: document_title
+
+		annotation SummarizationSetBy = Automatic
+
+	column document_type
+		dataType: string
+		lineageTag: 6940b204-cd3b-4efc-9878-d2d3a20ddb0e
+		summarizeBy: none
+		sourceColumn: document_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column fiscal_period
+		dataType: string
+		lineageTag: 433f6eb1-ac6a-409f-8335-daa68a46e5d0
+		summarizeBy: none
+		sourceColumn: fiscal_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column publication_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: c3ffb48d-fefc-458a-99be-8f717a80f6ad
+		summarizeBy: none
+		sourceColumn: publication_date
+
+		variation Variation
+			isDefault
+			relationship: d01473b6-623d-4efa-bb00-829e428e1bb4
+			defaultHierarchy: LocalDateTable_b7776bc7-4108-444a-b57f-3a5d3154f7f5.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column summary
+		dataType: string
+		lineageTag: d7b146fb-c481-4a86-b73c-ff01ff9d29a7
+		summarizeBy: none
+		sourceColumn: summary
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 72d17416-bb71-4ef7-a616-d1c7d294f3b6
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column prompt_version
+		dataType: string
+		lineageTag: b0b1cfec-e3a3-4bdc-a36a-bc7ee25adae0
+		summarizeBy: none
+		sourceColumn: prompt_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column analysed_at_ist
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 52ccf90e-22e8-4d8f-ad04-5e575704b849
+		summarizeBy: none
+		sourceColumn: analysed_at_ist
+
+		variation Variation
+			isDefault
+			relationship: 2de014ed-380d-47ea-a8dc-135e6a37b521
+			defaultHierarchy: LocalDateTable_2fb3af86-3c28-4a91-a047-158e4a6190d9.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics ai_summary' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_ai_summary = Source{[Schema="analytics",Item="ai_summary"]}[Data]
+				in
+				    analytics_ai_summary
+

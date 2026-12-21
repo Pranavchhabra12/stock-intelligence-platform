@@ -1,0 +1,108 @@
+{
+  "name": "Stock Intelligence - Clear and light",
+  "dataColors": [
+    "#4A80E8",
+    "#E3A21A",
+    "#067A49",
+    "#7A5AF8",
+    "#0EA5B7",
+    "#5B616E",
+    "#B8BFCC",
+    "#2F62C9"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#0A0B0D",
+  "tableAccent": "#4A80E8",
+  "good": "#067A49",
+  "neutral": "#E3A21A",
+  "bad": "#CF202F",
+  "maximum": "#4A80E8",
+  "center": "#B8BFCC",
+  "minimum": "#CF202F",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#0A0B0D"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#3B3F48"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#0A0B0D"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#5B616E"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#DEE1E6"
+              }
+            },
+            "radius": 12
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 11,
+            "fontColor": {
+              "solid": {
+                "color": "#3B3F48"
+              }
+            }
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": true
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F7F7F7"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

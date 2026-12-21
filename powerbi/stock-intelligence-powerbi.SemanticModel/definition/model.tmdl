@@ -1,0 +1,47 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IN
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["analytics ai_points","analytics ai_summary","analytics dim_company","analytics dim_source","analytics fact_ai_runs","analytics fact_financials","analytics fact_job_steps","analytics fact_jobs","analytics fact_news","analytics fact_prices","analytics fact_provider_fetches","analytics fact_sentiment_daily"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table ai_points
+ref table ai_summary
+ref table DateTableTemplate_75187d1e-1777-4e9b-ad97-bd52d1331189
+ref table LocalDateTable_b7776bc7-4108-444a-b57f-3a5d3154f7f5
+ref table LocalDateTable_2fb3af86-3c28-4a91-a047-158e4a6190d9
+ref table dim_company
+ref table LocalDateTable_88a75be1-3b62-4e56-a169-f69d4a86be5a
+ref table dim_source
+ref table fact_ai_runs
+ref table LocalDateTable_a3bc3829-47dc-48fb-8ef8-43f1c303a492
+ref table fact_financials
+ref table LocalDateTable_808b07b6-4316-4789-946a-7a91ab98adef
+ref table fact_job_steps
+ref table fact_jobs
+ref table LocalDateTable_6d167ece-be02-4887-bb0d-44869d14640f
+ref table LocalDateTable_351ac6bf-a5e0-4e43-bbe1-67a9bc9649dc
+ref table fact_news
+ref table LocalDateTable_71829674-5254-413f-8e7e-4efa8b982783
+ref table LocalDateTable_5f04a234-55e2-4d1c-a625-513b9c38b12e
+ref table fact_prices
+ref table LocalDateTable_3e9bc813-7ae6-4c74-b6b2-0ccfd4bb12a1
+ref table fact_provider_fetches
+ref table LocalDateTable_82e7ebcc-743b-4ba8-ba31-86af781261c7
+ref table LocalDateTable_17ee001a-5e16-4fc1-9d77-df6c7f22bc5a
+ref table fact_sentiment_daily
+ref table LocalDateTable_ebd254ac-64f1-4f47-a858-ca0b5b1b5de4
+ref table dim_date
+ref table 'Refresh Info'
+ref table _Measures
+ref table 'Compare Metric'
+
+ref cultureInfo en-US
+
