@@ -96,7 +96,7 @@ table dim_company
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_dim_company = Source{[Schema="analytics",Item="dim_company"]}[Data]
 				in
 				    analytics_dim_company

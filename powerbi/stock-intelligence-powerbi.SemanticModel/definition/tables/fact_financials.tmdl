@@ -124,7 +124,7 @@ table fact_financials
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_fact_financials = Source{[Schema="analytics",Item="fact_financials"]}[Data]
 				in
 				    analytics_fact_financials

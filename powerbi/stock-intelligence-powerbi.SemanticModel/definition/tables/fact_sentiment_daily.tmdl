@@ -76,7 +76,7 @@ table fact_sentiment_daily
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_fact_sentiment_daily = Source{[Schema="analytics",Item="fact_sentiment_daily"]}[Data]
 				in
 				    analytics_fact_sentiment_daily

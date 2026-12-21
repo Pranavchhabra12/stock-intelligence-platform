@@ -15,7 +15,7 @@ An AI-assisted research platform for Indian listed companies (NSE/BSE). Search a
 | 3 | News, exchange filings and company reports | ✅ Done |
 | 4 | AI summaries and sentiment (Gemini) | ✅ Done |
 | 5 | Scheduled and on-demand pipelines | ✅ Done |
-| 6 | Power BI dashboards | In progress ([`powerbi/`](powerbi)) |
+| 6 | Power BI dashboards | ✅ Done ([`powerbi/`](powerbi)) |
 | 7 | Next.js website | ✅ Done |
 | 8 | Testing and deployment | ✅ Live |
 
