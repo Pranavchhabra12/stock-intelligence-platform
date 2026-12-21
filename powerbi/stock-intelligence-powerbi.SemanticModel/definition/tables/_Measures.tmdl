@@ -395,7 +395,7 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 57c3c456-7b6a-487a-b4f4-20e47e5ffe5f
 
-	measure 'Daily Run Status' = IF ( [Hours Since Daily Run] <= 74, "weekdays 19:30 IST · OK", "late, check the scheduler" )
+	measure 'Daily Run Status' = IF ( [Hours Since Daily Run] <= 74, "weekdays 16:00 IST · OK", "late, check the scheduler" )
 		displayFolder: Labels
 		lineageTag: 04baaec7-81f6-4367-a35c-87ca4783db97
 

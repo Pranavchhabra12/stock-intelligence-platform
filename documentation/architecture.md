@@ -71,7 +71,7 @@ One pipeline (`backend/services/pipeline.py`), three triggers, every run recorde
 | Trigger | Job type | Steps | Runs |
 |---|---|---|---|
 | `POST /stocks/{ticker}/refresh` | `company_refresh` | prices → news → documents → AI | in the API, as a background task |
-| Daily schedule | `scheduled_run` | the same, for every company, plus GDELT | weekdays 19:30 IST |
+| Daily schedule | `scheduled_run` | the same, for every company, plus GDELT | weekdays 16:00 IST |
 | Hourly schedule | `feeds_run` | news → documents → AI | weekdays 09:00–19:00 IST |
 
 - The refresh endpoint saves a `pending` job and returns it at once; the client polls `GET /jobs/{job_id}`, which shows each step as it finishes.

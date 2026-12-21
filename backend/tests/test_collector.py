@@ -89,6 +89,22 @@ def test_fallback_provider_fills_in_and_is_recorded(engine: Engine, clean: None)
     assert {r.price_basis for r in rows} == {"unknown"}
 
 
+def test_a_source_that_stops_a_day_early_gets_the_newest_day_from_the_next(engine: Engine, clean: None) -> None:
+    upstox, yahoo = FakeProvider("upstox", lag_days=1), FakeProvider("yfinance")
+    result = collector(engine, upstox, yahoo).collect_company(company_id(engine, "Reliance Industries"))
+    assert result.status == "completed", result.errors
+    rows = price_rows(engine)
+    assert rows[-1].trade_date == TODAY and rows[-1].source_code == "yfinance"   # today's close, from Yahoo
+    assert {r.source_code for r in rows[:-1]} == {"upstox"}                       # the rest stays Upstox's
+    assert ("NSE", TODAY, TODAY) in yahoo.price_calls                             # Yahoo was asked for one day only
+
+
+def test_no_tail_request_when_the_first_source_is_up_to_date(engine: Engine, clean: None) -> None:
+    upstox, yahoo = FakeProvider("upstox"), FakeProvider("yfinance")
+    collector(engine, upstox, yahoo).collect_company(company_id(engine, "Reliance Industries"))
+    assert yahoo.price_calls == []
+
+
 def test_all_providers_down_is_reported_not_hidden(engine: Engine, clean: None) -> None:
     result = collector(engine, FakeProvider("yfinance", fail_prices=True), FakeProvider("upstox", fail_prices=True)) \
         .collect_company(company_id(engine, "Reliance Industries"))

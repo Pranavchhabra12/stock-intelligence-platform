@@ -26,8 +26,8 @@ from uuid import UUID
 from sqlalchemy import Engine, text
 
 from backend.database.market_repository import MarketDataRepository
-from backend.providers.market_data.base import ListingKey, MarketDataProvider, ProviderError
-from backend.providers.market_data.fallback import FallbackMarketDataProvider
+from backend.providers.market_data.base import ListingKey, MarketDataProvider, PriceHistory, ProviderError
+from backend.providers.market_data.fallback import FallbackMarketDataProvider, weekdays_between
 
 logger = logging.getLogger(__name__)
 
@@ -155,8 +155,28 @@ class MarketDataCollector:
                     )
                 if history.bars:
                     result.price_sources[label] = history.source_code
+                    if range_end == self.today:
+                        self._fill_tail(listing_id, key, history, range_end, result)
 
         self._step(result, f"{label} prices", prices)
+
+    def _fill_tail(self, listing_id: UUID, key: ListingKey, history: PriceHistory, range_end: date,
+                   result: CollectionResult) -> None:
+        """A source can answer in full but stop a day early: Upstox's historical candles don't
+        include today's until the next day. Ask the other sources for just the missing days."""
+        newest = max(b.trade_date for b in history.bars)
+        tail_start = newest + timedelta(days=1)
+        if weekdays_between(tail_start, range_end) == 0:
+            return
+        try:
+            tail = self.chain.get_price_history(key, tail_start, range_end, skip=frozenset({history.source_code}))
+        except ProviderError as exc:
+            logger.warning("price_tail_unfilled", extra={"symbol": key.symbol, "error": str(exc)})
+            return
+        if tail.bars:
+            with self.engine.begin() as conn:
+                result.prices_upserted += MarketDataRepository(conn).upsert_prices(
+                    listing_id, tail.bars, tail.price_basis, self.source_ids[tail.source_code])
 
     def _results_due(self, company_id: UUID) -> bool:
         """Should the rationed results provider be asked about this company now?"""

@@ -61,7 +61,7 @@ def test_problems_are_named() -> None:
                                         "error": "news: gdelt refused"}},
                 last_ok={"scheduled_run": NOW - timedelta(hours=10)})
     checks = {c.name: c for c in service()._checks(bad)}
-    prices, daily = checks["Prices and results"], checks["Daily run (19:30 IST, weekdays)"]
+    prices, daily = checks["Prices and results"], checks["Daily run (16:00 IST, weekdays)"]
     assert prices.status == "warning" and "2 tracked companies" in prices.detail
     assert checks["News"].status == "failed"
     assert checks["AI (Gemini)"].status == "warning"
@@ -114,7 +114,7 @@ def test_weekends_are_not_failures() -> None:
 
 
 def test_news_and_ai_do_not_go_amber_just_because_of_a_weekend() -> None:
-    friday_evening = datetime(2026, 12, 18, 14, 0, tzinfo=UTC)        # Fri 19:30 IST, the last run of the week
+    friday_evening = datetime(2026, 12, 18, 14, 0, tzinfo=UTC)        # Fri 19:30 IST, the week's last news
     sunday = datetime(2026, 12, 20, 4, 37, tzinfo=UTC)                # Sun 10:07 IST, 38 hours later
     assert weekday_age(friday_evening, sunday) < timedelta(hours=5)
     day, three = timedelta(hours=30), timedelta(days=3)

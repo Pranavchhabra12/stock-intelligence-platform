@@ -243,7 +243,7 @@ def test_local_schedule() -> None:
 
     jobs = {j.id: j for j in build_scheduler().get_jobs()}
     assert set(jobs) == {"daily_run", "feeds_run"}
-    assert "hour='19', minute='30'" in str(jobs["daily_run"].trigger)
+    assert "hour='16', minute='0'" in str(jobs["daily_run"].trigger)
     assert jobs["feeds_run"].kwargs["argv"][0] == "--feeds"
 
 
