@@ -19,6 +19,16 @@ An AI-assisted research platform for Indian listed companies (NSE/BSE). Search a
 | 7 | Next.js website | ✅ Done |
 | 8 | Testing and deployment | ✅ Live |
 
+## Power BI dashboard
+
+![Company deep-dive: price, valuation, quarterly results and AI-rated news](powerbi/screenshots/company-deep-dive.png)
+
+| Compare companies | Pipeline health |
+|---|---|
+| ![Compare companies](powerbi/screenshots/compare-companies.png) | ![Pipeline health](powerbi/screenshots/pipeline-health.png) |
+
+Three pages: one company in depth, any set of companies side by side, and the health of the data pipeline. The project and a data-free template are in [`powerbi/`](powerbi).
+
 ## Stack
 
 | Layer | Technology |
