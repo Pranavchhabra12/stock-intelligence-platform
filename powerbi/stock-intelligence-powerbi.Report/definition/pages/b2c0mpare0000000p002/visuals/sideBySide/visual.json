@@ -163,7 +163,7 @@
               },
               "queryRef": "_Measures.Tone Cell",
               "nativeQueryRef": "Tone Cell",
-              "displayName": "News tone (−1 to +1)"
+              "displayName": "News tone"
             }
           ]
         }
@@ -445,7 +445,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "168.0D"
+                  "Value": "150.0D"
                 }
               }
             }
@@ -459,7 +459,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "84.0D"
+                  "Value": "74.0D"
                 }
               }
             }
@@ -487,7 +487,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "96.0D"
+                  "Value": "90.0D"
                 }
               }
             }
@@ -571,7 +571,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "102.0D"
+                  "Value": "98.0D"
                 }
               }
             }

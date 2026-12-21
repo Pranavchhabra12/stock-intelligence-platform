@@ -23,11 +23,11 @@
                       "Entity": "dim_company"
                     }
                   },
-                  "Property": "company_name"
+                  "Property": "Short name"
                 }
               },
-              "queryRef": "dim_company.company_name",
-              "nativeQueryRef": "company_name",
+              "queryRef": "dim_company.Short name",
+              "nativeQueryRef": "Short name",
               "active": true,
               "displayName": "Company"
             }
@@ -43,11 +43,11 @@
                       "Entity": "dim_company"
                     }
                   },
-                  "Property": "company_name"
+                  "Property": "Short name"
                 }
               },
-              "queryRef": "dim_company.company_name",
-              "nativeQueryRef": "company_name",
+              "queryRef": "dim_company.Short name",
+              "nativeQueryRef": "Short name",
               "displayName": "Company"
             }
           ]

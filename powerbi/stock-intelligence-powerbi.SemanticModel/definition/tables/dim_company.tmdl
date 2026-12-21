@@ -84,7 +84,9 @@ table dim_company
 
 	column 'Short name' =
 			VAR n = TRIM ( SUBSTITUTE ( SUBSTITUTE ( dim_company[company_name], " Limited", "" ), " Ltd", "" ) )
-			RETURN IF ( LEN ( n ) > 20, dim_company[display_symbol], n )
+			VAR sp = LEN ( n ) - LEN ( SUBSTITUTE ( n, " ", "" ) )
+			VAR cut = IF ( sp > 0, LEFT ( n, FIND ( "|", SUBSTITUTE ( n, " ", "|", sp ) ) - 1 ), n )
+			RETURN SWITCH ( TRUE (), LEN ( n ) <= 20, n, LEN ( cut ) <= 20, cut, dim_company[display_symbol] )
 		lineageTag: 4485dcef-4080-4727-bb07-f8ef3deff7db
 		summarizeBy: none
 
