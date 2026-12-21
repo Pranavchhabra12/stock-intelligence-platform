@@ -54,6 +54,10 @@ but GitHub ran the schedule only every 40 to 50 minutes, so each ping hit a slee
 Render began answering those wake-ups with 429 (`hibernate-rate-limited`). The workflow was
 removed. Visits to the site wake the API on demand.
 
+For the launch week, `keep-awake.yml` keeps the API awake until 24 Dec 2026, 02:45 IST. Each run
+stays up for almost six hours and pings `/health` every 5 minutes itself, so late cron starts
+don't matter; after the end date every run exits at once and the file can be deleted.
+
 ## Updating
 
 Merging to `main` redeploys both the website and the API. Database migrations run in the daily
