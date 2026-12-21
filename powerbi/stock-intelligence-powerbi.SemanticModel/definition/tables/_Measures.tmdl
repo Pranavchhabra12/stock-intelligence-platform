@@ -334,7 +334,17 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 042499b9-a21c-44d0-93f2-b117e4aa5925
 
-	measure 'Market Cap Label' = FORMAT ( [Market Cap (Rs cr)], "₹#,##0" ) & " cr"
+	measure 'Market Cap Label' =
+			VAR v = ROUND ( [Market Cap (Rs cr)], 0 )
+			VAR low = MOD ( v, 1000 )
+			VAR rest = INT ( v / 1000 )
+			VAR txt =
+			    SWITCH ( TRUE (),
+			        rest = 0, FORMAT ( low, "0" ),
+			        rest < 100, FORMAT ( rest, "0" ) & "," & FORMAT ( low, "000" ),
+			        FORMAT ( INT ( rest / 100 ), "0" ) & "," & FORMAT ( MOD ( rest, 100 ), "00" ) & "," & FORMAT ( low, "000" )
+			    )
+			RETURN IF ( ISBLANK ( [Market Cap (Rs cr)] ), BLANK (), "₹" & txt & " cr" )
 		displayFolder: Labels
 		lineageTag: 634b9a0f-15de-4cf4-9f38-eff77318a046
 
@@ -393,7 +403,7 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 0c1cf0a3-441a-41bc-9b11-2455ec397376
 
-	measure 'Upstox Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " rows, the rest from backups"
+	measure 'Upstox Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " price rows"
 		displayFolder: Labels
 		lineageTag: 08f62390-f2f4-40ad-b54f-87ac5fbc10dd
 
