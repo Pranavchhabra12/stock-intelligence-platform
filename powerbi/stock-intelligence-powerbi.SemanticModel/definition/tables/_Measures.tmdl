@@ -95,7 +95,7 @@ table _Measures
 		displayFolder: Prices
 		lineageTag: c12d5fb0-2ff2-4202-8159-e0b0469d742d
 
-	measure 'Upstox Share' = DIVIDE ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), [Price Rows] )
+	measure 'Upstox Share' = IF ( [Price Rows] > 0, DIVIDE ( CALCULATE ( [Price Rows], KEEPFILTERS ( dim_source[source_code] = "upstox" ) ) + 0, [Price Rows] ) )
 		formatString: 0.00%
 		displayFolder: Prices
 		lineageTag: 2dedadd1-c512-48e8-b522-19771aac50a5
@@ -403,7 +403,7 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 0c1cf0a3-441a-41bc-9b11-2455ec397376
 
-	measure 'Upstox Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " price rows"
+	measure 'Upstox Line' = FORMAT ( CALCULATE ( [Price Rows], KEEPFILTERS ( dim_source[source_code] = "upstox" ) ) + 0, "#,##0" ) & " of " & FORMAT ( [Price Rows] + 0, "#,##0" ) & " price rows"
 		displayFolder: Labels
 		lineageTag: 08f62390-f2f4-40ad-b54f-87ac5fbc10dd
 
