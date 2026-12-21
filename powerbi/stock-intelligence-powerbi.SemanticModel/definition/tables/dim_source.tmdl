@@ -1,0 +1,60 @@
+table dim_source
+	lineageTag: 3e43425b-e6bc-47d5-b19e-5f69226ecc98
+
+	column source_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dc718bf5-bea5-48e9-bbff-e02aa01e2127
+		summarizeBy: none
+		sourceColumn: source_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_code
+		dataType: string
+		lineageTag: 8308acfe-f749-4c2e-bb56-e44219376216
+		summarizeBy: none
+		sourceColumn: source_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_name
+		dataType: string
+		lineageTag: 6ec42cef-ed25-4c37-ac1d-e358d7ad7127
+		summarizeBy: none
+		sourceColumn: source_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_type
+		dataType: string
+		lineageTag: a3bdd3d8-4344-4b46-aef9-91062b9c2a56
+		summarizeBy: none
+		sourceColumn: source_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column attribution_text
+		dataType: string
+		lineageTag: 0ebd4ae3-cf50-4c26-aed4-2429bef0b153
+		summarizeBy: none
+		sourceColumn: attribution_text
+
+		annotation SummarizationSetBy = Automatic
+
+	column Source = SWITCH ( dim_source[source_code], "yfinance", "Yahoo Finance", "upstox", "Upstox", "eodhd", "EODHD", "indianapi", "IndianAPI", dim_source[source_code] )
+		lineageTag: ebc52cd1-4c96-4f17-b829-625409749ac9
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics dim_source' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_dim_source = Source{[Schema="analytics",Item="dim_source"]}[Data]
+				in
+				    analytics_dim_source
+

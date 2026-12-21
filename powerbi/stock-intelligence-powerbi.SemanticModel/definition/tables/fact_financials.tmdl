@@ -1,0 +1,131 @@
+table fact_financials
+	lineageTag: d728887a-fcad-4a93-a216-0c26a4547a2d
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 2684c0dc-144b-4934-a635-6b32fc3d50e7
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_type
+		dataType: string
+		lineageTag: 9328fdf5-4866-4ac8-a50a-b8339222a80e
+		summarizeBy: none
+		sourceColumn: period_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_end
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 51faef47-a09c-4b2e-aeb1-4d7a409240d4
+		summarizeBy: none
+		sourceColumn: period_end
+
+		variation Variation
+			isDefault
+			relationship: cd42bcbc-4da0-4074-88e5-15ee3ddfdcf5
+			defaultHierarchy: LocalDateTable_808b07b6-4316-4789-946a-7a91ab98adef.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fiscal_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 470695d3-db47-43b5-a5ff-7fc7221fe107
+		summarizeBy: sum
+		sourceColumn: fiscal_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column consolidation
+		dataType: string
+		lineageTag: 61da6acb-8005-46a0-b408-9b39be4bfef9
+		summarizeBy: none
+		sourceColumn: consolidation
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_label
+		dataType: string
+		lineageTag: 786130be-3fbe-4511-88ed-2f6ba3399213
+		summarizeBy: none
+		sourceColumn: period_label
+		sortByColumn: period_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_sort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 48274c5e-022e-40b2-8a47-a60c1a53c074
+		summarizeBy: sum
+		sourceColumn: period_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue
+		dataType: double
+		lineageTag: 09372d85-f493-477d-a8cf-3a8321e5dd3d
+		summarizeBy: sum
+		sourceColumn: revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column net_profit
+		dataType: double
+		lineageTag: fcc5eeec-d9ed-4c73-bead-79a8c26d5de2
+		summarizeBy: sum
+		sourceColumn: net_profit
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column eps
+		dataType: double
+		lineageTag: e88f1d7a-26a4-4822-b689-566e55c2ad6b
+		summarizeBy: sum
+		sourceColumn: eps
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column equity
+		dataType: double
+		lineageTag: ff595e39-20a0-41d9-93a1-6bc562b671d8
+		summarizeBy: sum
+		sourceColumn: equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column shares_outstanding
+		dataType: double
+		lineageTag: 0b56cfdb-e928-4bf1-8f5d-a5c35d61d063
+		summarizeBy: sum
+		sourceColumn: shares_outstanding
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'analytics fact_financials' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_fact_financials = Source{[Schema="analytics",Item="fact_financials"]}[Data]
+				in
+				    analytics_fact_financials
+

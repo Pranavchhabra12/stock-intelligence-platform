@@ -1,0 +1,103 @@
+table dim_company
+	lineageTag: 5c9d26fd-6c8b-4934-8ce8-3ca1ab863d0d
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 711f37d8-2b70-4e0f-afd5-c93a3bb1f1ee
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column company_name
+		dataType: string
+		lineageTag: d65e7730-344b-4d6e-9abe-fc3c3fd680ec
+		summarizeBy: none
+		sourceColumn: company_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column sector
+		dataType: string
+		lineageTag: c82a37df-bec6-4318-9538-ce627a14b329
+		summarizeBy: none
+		sourceColumn: sector
+
+		annotation SummarizationSetBy = Automatic
+
+	column industry
+		dataType: string
+		lineageTag: 347ca938-44e9-452c-92b4-ea3b0a95cc9f
+		summarizeBy: none
+		sourceColumn: industry
+
+		annotation SummarizationSetBy = Automatic
+
+	column nse_symbol
+		dataType: string
+		lineageTag: a630d443-59ef-4ea0-9959-f8a69255cd93
+		summarizeBy: none
+		sourceColumn: nse_symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column bse_code
+		dataType: string
+		lineageTag: b5f63b63-aa28-4c21-ba92-9c61c0f1bb48
+		summarizeBy: none
+		sourceColumn: bse_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column display_symbol
+		dataType: string
+		lineageTag: 7f08971d-0068-4182-adcf-2d6e53d5c9d9
+		summarizeBy: none
+		sourceColumn: display_symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column tracked_via
+		dataType: string
+		lineageTag: 9b655f97-effe-453d-aaa2-734241e6347d
+		summarizeBy: none
+		sourceColumn: tracked_via
+
+		annotation SummarizationSetBy = Automatic
+
+	column tracked_on
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8062b574-6a39-4f28-be3d-ff7fffd54c82
+		summarizeBy: none
+		sourceColumn: tracked_on
+
+		variation Variation
+			isDefault
+			relationship: d634b29d-5121-4a56-92cd-ade03191b9a7
+			defaultHierarchy: LocalDateTable_88a75be1-3b62-4e56-a169-f69d4a86be5a.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Short name' =
+			VAR n = TRIM ( SUBSTITUTE ( SUBSTITUTE ( dim_company[company_name], " Limited", "" ), " Ltd", "" ) )
+			VAR sp = LEN ( n ) - LEN ( SUBSTITUTE ( n, " ", "" ) )
+			VAR cut = IF ( sp > 0, LEFT ( n, FIND ( "|", SUBSTITUTE ( n, " ", "|", sp ) ) - 1 ), n )
+			RETURN SWITCH ( TRUE (), LEN ( n ) <= 20, n, LEN ( cut ) <= 20, cut, dim_company[display_symbol] )
+		lineageTag: 4485dcef-4080-4727-bb07-f8ef3deff7db
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics dim_company' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_dim_company = Source{[Schema="analytics",Item="dim_company"]}[Data]
+				in
+				    analytics_dim_company
+

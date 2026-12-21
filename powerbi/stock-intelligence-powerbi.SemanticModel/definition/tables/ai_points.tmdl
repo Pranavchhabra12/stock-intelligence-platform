@@ -1,0 +1,54 @@
+table ai_points
+	lineageTag: 15ad6181-8a3e-4c27-be2e-773093d073e0
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 8142fc1c-5bba-4bd8-a9a3-afa7a47b37eb
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column kind
+		dataType: string
+		lineageTag: d5d6e0ce-e985-4568-8985-46ce97fb12ae
+		summarizeBy: none
+		sourceColumn: kind
+
+		annotation SummarizationSetBy = Automatic
+
+	column ord
+		dataType: int64
+		formatString: 0
+		lineageTag: 857434ec-45d9-4811-bc00-44a0acbd005b
+		summarizeBy: sum
+		sourceColumn: ord
+
+		annotation SummarizationSetBy = Automatic
+
+	column point_text
+		dataType: string
+		lineageTag: e92ad410-6b62-4bd3-9e80-752e69c43cf3
+		summarizeBy: none
+		sourceColumn: point_text
+
+		annotation SummarizationSetBy = Automatic
+
+	column pages
+		dataType: string
+		lineageTag: fb012f24-c068-4e43-be00-b25954aa18b3
+		summarizeBy: none
+		sourceColumn: pages
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics ai_points' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    analytics_ai_points = Source{[Schema="analytics",Item="ai_points"]}[Data]
+				in
+				    analytics_ai_points
+

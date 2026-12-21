@@ -1,0 +1,8 @@
+/// Your Supabase pooler host and port, e.g. aws-0-ap-southeast-1.pooler.supabase.com:5432
+expression Server = "aws-0-ap-southeast-1.pooler.supabase.com:5432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7ee2a46e-a5cc-447a-899e-55f7ee0be952
+
+/// Database name, usually postgres
+expression Database = "postgres" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: bfaa7dcd-e7a1-4d2b-8c02-74a6bd939cd4
+
