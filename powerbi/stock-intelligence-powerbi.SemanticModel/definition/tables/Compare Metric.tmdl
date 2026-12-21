@@ -1,0 +1,48 @@
+table 'Compare Metric'
+	lineageTag: afa64bb0-fec0-4a28-a27f-d86bb8c018c4
+
+	column 'Compare Metric Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e92feb60-4f88-4468-893d-96c66bce44fd
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'Compare Metric Fields'
+		dataType: string
+		isHidden
+		lineageTag: 9391804a-1346-4d28-a338-c5e1791f184a
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Compare Metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'Compare Metric'
+		dataType: string
+		lineageTag: b6db60ce-43a0-4f5f-9950-45a41a39976c
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Compare Metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Compare Metric Fields'
+
+	partition 'Compare Metric' = calculated
+		mode: import
+		source =
+				{
+				    ("P/E (TTM)", NAMEOF('_Measures'[P/E (TTM)]), 0),
+				    ("P/B", NAMEOF('_Measures'[P/B]), 1),
+				    ("ROE", NAMEOF('_Measures'[ROE %]), 2),
+				    ("Revenue growth YoY", NAMEOF('_Measures'[Revenue YoY %]), 3),
+				    ("Return in range", NAMEOF('_Measures'[Period Return %]), 4),
+				    ("Volatility", NAMEOF('_Measures'[Volatility (ann.)]), 5),
+				    ("News tone, 30 days", NAMEOF('_Measures'[Tone 30D]), 6)
+				}
+

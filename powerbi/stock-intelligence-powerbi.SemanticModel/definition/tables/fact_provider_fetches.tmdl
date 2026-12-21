@@ -1,0 +1,91 @@
+table fact_provider_fetches
+	lineageTag: af3b0516-a09a-40a8-bf51-aa8eb5932262
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: eb3ec3c6-fed3-4f40-8717-b20b968713e4
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_name
+		dataType: string
+		lineageTag: 78c97f05-ba13-4b1a-abfe-c760630a80b2
+		summarizeBy: none
+		sourceColumn: source_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column what
+		dataType: string
+		lineageTag: 5bdf92c3-cc0b-4f4e-af55-d053c792ed8c
+		summarizeBy: none
+		sourceColumn: what
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_attempt_ist
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 1ab50f7e-ad11-4de0-851d-430ec5048bde
+		summarizeBy: none
+		sourceColumn: last_attempt_ist
+
+		variation Variation
+			isDefault
+			relationship: 7ab17f01-1c80-4b03-af11-a0595c9b0f0e
+			defaultHierarchy: LocalDateTable_82e7ebcc-743b-4ba8-ba31-86af781261c7.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_success_ist
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f6ba2c9f-5954-4151-bb8b-51192db5c9db
+		summarizeBy: none
+		sourceColumn: last_success_ist
+
+		variation Variation
+			isDefault
+			relationship: a2a08f79-d1af-40f3-8a82-bbd30c4c6465
+			defaultHierarchy: LocalDateTable_17ee001a-5e16-4fc1-9d77-df6c7f22bc5a.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column attempts
+		dataType: int64
+		formatString: 0
+		lineageTag: 993cf607-8cb7-4513-9a6d-afc4ac4dfb63
+		summarizeBy: sum
+		sourceColumn: attempts
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_error
+		dataType: string
+		lineageTag: e8c1d67c-f96f-4ed0-8a75-e9415e97ae3a
+		summarizeBy: none
+		sourceColumn: last_error
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_attempt_failed
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b9aecbb6-82ee-47e4-b70a-998b24f5d5e9
+		summarizeBy: none
+		sourceColumn: last_attempt_failed
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics fact_provider_fetches' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    analytics_fact_provider_fetches = Source{[Schema="analytics",Item="fact_provider_fetches"]}[Data]
+				in
+				    analytics_fact_provider_fetches
+

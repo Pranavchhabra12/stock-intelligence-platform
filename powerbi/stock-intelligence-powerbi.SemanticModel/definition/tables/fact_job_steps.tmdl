@@ -1,0 +1,58 @@
+table fact_job_steps
+	lineageTag: 5b662d01-1ad0-4168-b778-bb16936c1a60
+
+	column job_id
+		dataType: string
+		isHidden
+		lineageTag: cf651e14-f1c7-4225-8e97-2edfaa201f4b
+		summarizeBy: none
+		sourceColumn: job_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column step
+		dataType: string
+		lineageTag: 36ad783a-1a72-4e1a-819d-6f6a6a928d0f
+		summarizeBy: none
+		sourceColumn: step
+
+		annotation SummarizationSetBy = Automatic
+
+	column step_status
+		dataType: string
+		lineageTag: f29b35ad-20c7-4f42-b065-2a0bca727106
+		summarizeBy: none
+		sourceColumn: step_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Step order' = SWITCH ( fact_job_steps[step], "prices", 1, "news", 2, "documents", 3, "analysis", 4, 9 )
+		isHidden
+		formatString: 0
+		lineageTag: 22b81df4-263f-4095-ae4f-f010002169e7
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Step name' = SWITCH ( fact_job_steps[step], "prices", "Prices", "news", "News", "documents", "Documents", "analysis", "Analysis", fact_job_steps[step] )
+		lineageTag: 725da664-3eec-4b66-9360-effa13659ff4
+		summarizeBy: none
+		sortByColumn: 'Step order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Step result' = SWITCH ( fact_job_steps[step_status], "completed", "Completed", "completed_with_errors", "With errors", "failed", "Failed", "skipped", "Skipped", "running", "Running", "pending", "Pending", fact_job_steps[step_status] )
+		lineageTag: 8b6f54d9-2675-4434-b3ec-c0b8acd67203
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics fact_job_steps' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    analytics_fact_job_steps = Source{[Schema="analytics",Item="fact_job_steps"]}[Data]
+				in
+				    analytics_fact_job_steps
+

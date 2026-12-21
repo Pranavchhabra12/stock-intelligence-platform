@@ -1,0 +1,88 @@
+table fact_ai_runs
+	lineageTag: f0c33eae-2a81-4585-a654-8592a6d9ed04
+
+	column analysis_id
+		dataType: string
+		isHidden
+		lineageTag: 1c8f0cd0-5c35-461c-ab3a-08e72df4bc57
+		summarizeBy: none
+		sourceColumn: analysis_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: a201320b-e06d-4030-9c13-4a5e4efeda88
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column analysis_type
+		dataType: string
+		lineageTag: 0d699e0a-3ee6-4e83-86c9-2e002e547759
+		summarizeBy: none
+		sourceColumn: analysis_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 685aba16-77a5-4d56-bf9b-db3f3de0dfa1
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 83b9d47e-7f87-4235-a266-e6e4e6ab77a5
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a8fc896e-7696-4a00-837e-918bea310178
+		summarizeBy: none
+		sourceColumn: run_date
+
+		variation Variation
+			isDefault
+			relationship: 54d5407a-f520-4ed2-92c0-3837cb1aaeea
+			defaultHierarchy: LocalDateTable_a3bc3829-47dc-48fb-8ef8-43f1c303a492.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column input_tokens
+		dataType: int64
+		formatString: 0
+		lineageTag: a3a80658-89b0-4109-af36-82a8c8022f5a
+		summarizeBy: sum
+		sourceColumn: input_tokens
+
+		annotation SummarizationSetBy = Automatic
+
+	column output_tokens
+		dataType: int64
+		formatString: 0
+		lineageTag: 61faab67-7fee-4288-ac92-897900007d51
+		summarizeBy: sum
+		sourceColumn: output_tokens
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics fact_ai_runs' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    analytics_fact_ai_runs = Source{[Schema="analytics",Item="fact_ai_runs"]}[Data]
+				in
+				    analytics_fact_ai_runs
+
