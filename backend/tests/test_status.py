@@ -124,3 +124,9 @@ def test_news_and_ai_do_not_go_amber_just_because_of_a_weekend() -> None:
     tuesday_noon = datetime(2026, 12, 22, 6, 30, tzinfo=UTC)
     assert _fresh_weekdays(friday_evening, tuesday_noon, day, three) == "warning"
     assert _fresh_weekdays(None, sunday, day, three) == "failed"
+
+
+def test_backup_prices_are_the_ones_upstox_did_not_supply() -> None:
+    checks = {c.name: c for c in service()._checks(facts(fallback_rows_30d=168))}
+    assert "Backup sources filled in 168 prices Upstox didn't have" in checks["Prices and results"].detail
+    assert "Backup sources" not in {c.name: c for c in service()._checks(facts())}["Prices and results"].detail

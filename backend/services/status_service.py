@@ -179,7 +179,7 @@ class StatusService:
                 """)).mappings().one()),
             "fallback_rows_30d": one(
                 "select count(*) from app.daily_prices p join app.data_sources s using (source_id) "
-                "where s.source_code <> 'yfinance' and p.trade_date > current_date - 30"),
+                "where s.source_code <> 'upstox' and p.trade_date > current_date - 30"),
         }
 
     def _checks(self, f: dict) -> list[Check]:
@@ -196,8 +196,8 @@ class StatusService:
                        (f"Latest close {price_day:%d %b %Y}." if price_day else "No prices stored.")
                        + (f" {stale} tracked compan{'y has' if stale == 1 else 'ies have'} no price in 5 days."
                           if stale else "")
-                       + (f" Backup sources supplied {f['fallback_rows_30d']} prices in the last 30 days."
-                          if f["fallback_rows_30d"] else ""), price_ts))
+                       + (f" Backup sources filled in {f['fallback_rows_30d']} prices Upstox didn't have"
+                          " in the last 30 days." if f["fallback_rows_30d"] else ""), price_ts))
 
         c.append(Check("News", _fresh_weekdays(f["latest_news_at"], now, day, timedelta(days=3)),
                        f"Last new article {_age(f['latest_news_at'], now)}; {f['news_last_24h']} in the last 24 hours.",
