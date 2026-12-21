@@ -4,6 +4,12 @@ The Power BI report for the platform, saved as a Power BI project (PBIP) so ever
 
 **Pages:** Company deep-dive, Compare companies, Pipeline health.
 
+![Company deep-dive](screenshots/company-deep-dive.png)
+
+| Compare companies | Pipeline health |
+|---|---|
+| ![Compare companies](screenshots/compare-companies.png) | ![Pipeline health](screenshots/pipeline-health.png) |
+
 ## What's here
 
 - `stock-intelligence-dashboard.pbit`: a ready-to-use template. It has the pages, visuals and measures but no data.
