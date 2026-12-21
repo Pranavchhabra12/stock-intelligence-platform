@@ -53,7 +53,7 @@ table dim_source
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_dim_source = Source{[Schema="analytics",Item="dim_source"]}[Data]
 				in
 				    analytics_dim_source

@@ -51,7 +51,7 @@ table fact_job_steps
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_fact_job_steps = Source{[Schema="analytics",Item="fact_job_steps"]}[Data]
 				in
 				    analytics_fact_job_steps

@@ -472,7 +472,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "News tone (−1 to +1)": {
+			          "News tone": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -661,7 +661,17 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Companies (Ctrl+click to pick 2–5)": {
+			          "Company": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Companies (Ctrl+click to pick several)": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",

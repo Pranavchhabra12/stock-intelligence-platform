@@ -101,7 +101,7 @@ table ai_summary
 		mode: import
 		source =
 				let
-				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    Source = PostgreSQL.Database(Server, Database),
 				    analytics_ai_summary = Source{[Schema="analytics",Item="ai_summary"]}[Data]
 				in
 				    analytics_ai_summary
