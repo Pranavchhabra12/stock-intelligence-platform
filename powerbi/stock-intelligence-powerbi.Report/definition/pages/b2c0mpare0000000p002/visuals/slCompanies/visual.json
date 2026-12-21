@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_company.Short name",
               "nativeQueryRef": "Short name",
-              "displayName": "Companies (Ctrl+click to pick 2–5)"
+              "displayName": "Companies (Ctrl+click to pick several)"
             }
           ]
         }
@@ -409,7 +409,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Companies (Ctrl+click to pick 2–5)'"
+                  "Value": "'Companies (Ctrl+click to pick several)'"
                 }
               }
             }

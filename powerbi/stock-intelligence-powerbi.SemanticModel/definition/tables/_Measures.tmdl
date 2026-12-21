@@ -95,7 +95,7 @@ table _Measures
 		displayFolder: Prices
 		lineageTag: c12d5fb0-2ff2-4202-8159-e0b0469d742d
 
-	measure 'Backup Share' = DIVIDE ( CALCULATE ( [Price Rows], dim_source[source_code] <> "yfinance" ), [Price Rows] )
+	measure 'Upstox Share' = DIVIDE ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), [Price Rows] )
 		formatString: 0.00%
 		displayFolder: Prices
 		lineageTag: 2dedadd1-c512-48e8-b522-19771aac50a5
@@ -227,7 +227,8 @@ table _Measures
 			VAR i = SELECTEDVALUE ( dim_company[industry] )
 			VAR n = SELECTEDVALUE ( dim_company[nse_symbol] )
 			VAR b = SELECTEDVALUE ( dim_company[bse_code] )
-			RETURN s & "  ·  " & i & IF ( n <> "", "  ·  NSE " & n ) & IF ( b <> "", "  ·  BSE " & b )
+			VAR a = IF ( s <> "", s & "  ·  " ) & IF ( i <> "", i & "  ·  " ) & IF ( n <> "", "NSE " & n & "  ·  " ) & IF ( b <> "", "BSE " & b & "  ·  " )
+			RETURN IF ( LEN ( a ) > 0, LEFT ( a, LEN ( a ) - 5 ) )
 		displayFolder: Tone & AI
 		lineageTag: 2668d17e-1a03-44c5-87f7-230301524877
 
@@ -333,7 +334,7 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 042499b9-a21c-44d0-93f2-b117e4aa5925
 
-	measure 'Market Cap Label' = FORMAT ( [Market Cap (Rs cr)] / 1e5, "₹0.00" ) & " L cr"
+	measure 'Market Cap Label' = FORMAT ( [Market Cap (Rs cr)], "₹#,##0" ) & " cr"
 		displayFolder: Labels
 		lineageTag: 634b9a0f-15de-4cf4-9f38-eff77318a046
 
@@ -392,7 +393,7 @@ table _Measures
 		displayFolder: Labels
 		lineageTag: 0c1cf0a3-441a-41bc-9b11-2455ec397376
 
-	measure 'Backup Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] <> "yfinance" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " rows, not Yahoo"
+	measure 'Upstox Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] = "upstox" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " rows, the rest from backups"
 		displayFolder: Labels
 		lineageTag: 08f62390-f2f4-40ad-b54f-87ac5fbc10dd
 

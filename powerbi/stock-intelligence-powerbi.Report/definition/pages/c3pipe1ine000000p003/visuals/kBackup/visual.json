@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Backup Share"
+                  "Property": "Upstox Share"
                 }
               },
-              "queryRef": "_Measures.Backup Share",
-              "nativeQueryRef": "Backup Share"
+              "queryRef": "_Measures.Upstox Share",
+              "nativeQueryRef": "Upstox Share"
             }
           ]
         }
@@ -125,7 +125,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Backup-source prices'"
+                  "Value": "'Prices from Upstox'"
                 }
               }
             }
@@ -168,7 +168,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Backup Line"
+                  "Property": "Upstox Line"
                 }
               }
             }
