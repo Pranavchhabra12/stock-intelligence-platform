@@ -72,7 +72,7 @@ def _fresh_weekdays(ts: datetime | None, now: datetime, ok_within: timedelta, wa
 # When GitHub is due to start each scheduled run: (hour, minute) in UTC on weekdays, matching
 # the cron lines in collect-data.yml and collect-feeds.yml.
 SCHEDULES: dict[str, tuple[str, tuple[tuple[int, int], ...]]] = {
-    "scheduled_run": ("Daily run (19:30 IST, weekdays)", ((14, 0),)),
+    "scheduled_run": ("Daily run (16:00 IST, weekdays)", ((10, 30),)),
     "feeds_run": ("Hourly news run (weekdays, 9:00 to 19:00 IST)", tuple((h, 30) for h in range(3, 14))),
 }
 # GitHub often starts scheduled runs late, so a run counts as missed only after this.

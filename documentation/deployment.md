@@ -15,7 +15,7 @@ Everything runs on free plans.
 ```
 browser ──► Vercel (Next.js) ──/api/* proxy──► Render (FastAPI) ──► Supabase Postgres
                  │ page renders (with X-Internal-Key) ──┘                 ▲
-GitHub Actions (daily 19:30 IST, hourly feeds) ──────────────────────────┘
+GitHub Actions (daily 16:00 IST, hourly feeds) ──────────────────────────┘
 ```
 
 ## Settings

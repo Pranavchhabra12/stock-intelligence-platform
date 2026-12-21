@@ -121,7 +121,7 @@ The database runs on Supabase (free plan). Data collection for the hosted demo r
 1. In the repo: **Settings → Secrets and variables → Actions → New repository secret**, name `DATABASE_URL`, value = the Supabase **Session pooler** connection string with your password filled in.
 2. Optional: add `EODHD_API_KEY` the same way to enable the third price source.
 3. Optional: add `GEMINI_API_KEY` (free from Google AI Studio) to turn on AI sentiment and report summaries. Without it, everything else still runs.
-4. **Actions → Collect market data, news and AI analysis → Run workflow.** It applies any new migrations, loads the seed companies, collects prices, financials, news and filings, then runs the AI analysis. After that it runs by itself every weekday at 19:30 IST.
+4. **Actions → Collect market data, news and AI analysis → Run workflow.** It applies any new migrations, loads the seed companies, collects prices, financials, news and filings, then runs the AI analysis. After that it runs by itself every weekday at 16:00 IST, half an hour after the market closes.
 5. **Collect news feeds and filings** runs hourly during market hours on weekdays. **Add a company document** adds a report by URL (for example an annual report PDF from the company's investor page) and extracts its text.
 
 ## Data sources
