@@ -74,10 +74,14 @@ class FallbackMarketDataProvider(MarketDataProvider):
     def source_codes(self) -> list[str]:
         return [p.source_code for p in self.results_first + self.providers]
 
-    def get_price_history(self, listing: ListingKey, start: date, end: date) -> PriceHistory:
+    def get_price_history(self, listing: ListingKey, start: date, end: date,
+                          skip: frozenset[str] = frozenset()) -> PriceHistory:
+        """`skip` leaves out providers by source code (used to ask the others for a missing tail)."""
         errors: list[str] = []
         best: PriceHistory | None = None
         for i, provider in enumerate(self.providers):
+            if provider.source_code in skip:
+                continue
             try:
                 history = provider.get_price_history(listing, start, end)
             except ProviderError as exc:
@@ -98,7 +102,7 @@ class FallbackMarketDataProvider(MarketDataProvider):
                 best = history
         if best is not None:
             return best  # nobody was complete: use the fullest answer (may be empty, e.g. a holiday)
-        raise ProviderError("all price providers failed: " + "; ".join(errors))
+        raise ProviderError("all price providers failed: " + "; ".join(errors or ["none left to ask"]))
 
     def first_available(
         self, what: str, fn: Callable[[MarketDataProvider], T],
