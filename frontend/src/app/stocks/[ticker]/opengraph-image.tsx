@@ -1,20 +1,27 @@
 import { ImageResponse } from "next/og";
 
-import { api, type SentimentHistory, type Summary } from "@/lib/api";
+import { ApiError, type SentimentHistory, type Summary } from "@/lib/api";
 import { plain, signed } from "@/lib/format";
-import { C, DISPLAY, fonts, Strip, TEXT, Wordmark } from "@/og/card";
+import { C, cardData, DISPLAY, fonts, Strip, TEXT, Wordmark } from "@/og/card";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Company price and 30-day news tone";
 export const revalidate = 3600;
+export const maxDuration = 60;   // the API host can take most of a minute to wake
+
+// An unknown company still gets a plain card; any other failure propagates so nothing gets cached.
+const notFoundIsNull = (err: unknown) => {
+  if (err instanceof ApiError && err.status === 404) return null;
+  throw err;
+};
 
 export default async function Image({ params }: { params: Promise<{ ticker: string }> }) {
   const { ticker } = await params;
   const t = encodeURIComponent(ticker);
   const [summary, sentiment] = await Promise.all([
-    api<Summary>(`/stocks/${t}/summary`).catch(() => null),
-    api<SentimentHistory>(`/stocks/${t}/sentiment?days=30`).catch(() => null),
+    cardData<Summary>(`/stocks/${t}/summary`).catch(notFoundIsNull),
+    cardData<SentimentHistory>(`/stocks/${t}/sentiment?days=30`).catch(notFoundIsNull),
   ]);
   const name = summary?.company_name ?? ticker.toUpperCase();
   const p = summary?.price;

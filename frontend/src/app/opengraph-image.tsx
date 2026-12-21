@@ -1,17 +1,17 @@
 import { ImageResponse } from "next/og";
 
-import { maybe } from "@/lib/api";
-import { C, DISPLAY, fonts, Strip, TEXT, Wordmark } from "@/og/card";
+import { C, cardData, DISPLAY, fonts, Strip, TEXT, Wordmark } from "@/og/card";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Stock Intelligence: research Indian listed companies";
 export const revalidate = 3600;
+export const maxDuration = 60;   // the API host can take most of a minute to wake
 
 interface Overview { companies: { company_name: string; tone_30d: { date: string; score: number }[] }[] }
 
 export default async function Image() {
-  const overview = await maybe<Overview>("/stocks").catch(() => null);
+  const overview = await cardData<Overview>("/stocks");
   const rows = (overview?.companies ?? []).slice(0, 5);
 
   return new ImageResponse(

@@ -4,6 +4,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { api, ApiError } from "@/lib/api";
+
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -43,6 +45,28 @@ export function toneHex(score: number): string {
     return "#" + pa.map((v, i) => Math.round(v * t + pb[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
   };
   return mix(pole, C.mid);
+}
+
+/** Data for a share card. The free API host sleeps when idle, so this waits for it to wake and tries
+ * again on a quick failure. If the data still isn't there it throws instead of drawing a card without
+ * it: a card with empty rows would be cached here for an hour and by chat apps for much longer.
+ * An unknown company (404) is passed on so the caller can draw a plain card for it.
+ * The one exception is `next build` with no backend reachable (as in CI): it returns null so the
+ * build can finish, and the card is redrawn with real data after the first revalidate. */
+export async function cardData<T>(path: string): Promise<T | null> {
+  const building = process.env.NEXT_PHASE === "phase-production-build";
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await api<T>(path, 300);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) throw err;
+      last = err;
+      if (building) return null;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+  throw last;
 }
 
 export function lastDays(n: number): string[] {
