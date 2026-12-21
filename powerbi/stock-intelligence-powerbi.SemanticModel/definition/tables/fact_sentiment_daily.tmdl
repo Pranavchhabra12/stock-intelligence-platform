@@ -1,0 +1,83 @@
+table fact_sentiment_daily
+	lineageTag: 1e65e0b7-7060-4b49-ad89-585ba2730698
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 9e17f83f-061c-4eec-97d2-955f859a9a6b
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column as_of_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 206375e9-5b12-475d-b2c6-a89f895bea92
+		summarizeBy: none
+		sourceColumn: as_of_date
+
+		variation Variation
+			isDefault
+			relationship: 2068d7ce-81f5-479f-a4cb-d72243d66be1
+			defaultHierarchy: LocalDateTable_ebd254ac-64f1-4f47-a858-ca0b5b1b5de4.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column article_count
+		dataType: int64
+		formatString: 0
+		lineageTag: a0747de3-0951-4bff-ba46-62a412583fea
+		summarizeBy: sum
+		sourceColumn: article_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column positive_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ff8ccb3-60e0-43ff-8375-576e0e12a038
+		summarizeBy: sum
+		sourceColumn: positive_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column neutral_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 59ec97dd-d9de-494f-a690-d58462ac6cf5
+		summarizeBy: sum
+		sourceColumn: neutral_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column negative_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a14cccc-afa2-4089-a22e-d084225bc77c
+		summarizeBy: sum
+		sourceColumn: negative_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column sentiment_score
+		dataType: double
+		lineageTag: e1619c5a-78f7-4dc0-a536-24e75f3411af
+		summarizeBy: sum
+		sourceColumn: sentiment_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'analytics fact_sentiment_daily' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    analytics_fact_sentiment_daily = Source{[Schema="analytics",Item="fact_sentiment_daily"]}[Data]
+				in
+				    analytics_fact_sentiment_daily
+

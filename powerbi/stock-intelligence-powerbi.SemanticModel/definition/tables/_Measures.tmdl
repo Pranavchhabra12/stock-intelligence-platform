@@ -1,0 +1,493 @@
+table _Measures
+	lineageTag: 85e4bad5-b9d4-460b-a82b-156688ab5e18
+
+	measure 'Last Date' = MAX ( fact_prices[trade_date] )
+		formatString: d mmm yyyy
+		displayFolder: Prices
+		lineageTag: 4d70bff4-3073-491e-8087-e12f1b630076
+
+	measure 'Close (day)' = MAX ( fact_prices[close_price] )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: 2fd1cde8-0be0-48a9-bbf6-d6cdae3929f8
+
+	measure 'Latest Close' =
+			VAR d = [Last Date]
+			RETURN CALCULATE ( MAX ( fact_prices[close_price] ), fact_prices[trade_date] = d )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: c8fc208b-c21e-4028-9475-97add8889ec0
+
+	measure 'Prev Close' =
+			VAR d = [Last Date]
+			VAR p = CALCULATE ( MAX ( fact_prices[trade_date] ), REMOVEFILTERS ( dim_date ), fact_prices[trade_date] < d )
+			RETURN CALCULATE ( MAX ( fact_prices[close_price] ), REMOVEFILTERS ( dim_date ), fact_prices[trade_date] = p )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: 908125a6-89bb-4852-93b4-79521d0d5b0e
+
+	measure 'Day Change %' = DIVIDE ( [Latest Close] - [Prev Close], [Prev Close] )
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: Prices
+		lineageTag: 6c3df17c-af8a-4fcc-96eb-59fbfb5d202c
+
+	measure 'Day Change Label' = FORMAT ( [Day Change %], "+0.00%;-0.00%;0.00%" ) & " on the day"
+		displayFolder: Prices
+		lineageTag: f2119b72-9082-4c03-9acb-db21cee68dee
+
+	measure 'First Close' =
+			VAR f = MIN ( fact_prices[trade_date] )
+			RETURN CALCULATE ( MAX ( fact_prices[close_price] ), fact_prices[trade_date] = f )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: 40c4154d-53cb-4212-84f1-1cdb9970d554
+
+	measure 'Period Return %' =
+			VAR r = DIVIDE ( [Latest Close], [First Close] )
+			RETURN IF ( ISBLANK ( r ), BLANK (), r - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Prices
+		lineageTag: a6b94639-1a18-46b9-9ede-a7dc3f6bba7d
+
+	measure '52W High' =
+			VAR d = [Last Date]
+			RETURN CALCULATE ( MAX ( fact_prices[high_price] ), REMOVEFILTERS ( dim_date ), fact_prices[trade_date] > d - 365, fact_prices[trade_date] <= d )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: fba369e2-0e6b-4303-a8a7-0bbba4c25a51
+
+	measure '52W Low' =
+			VAR d = [Last Date]
+			RETURN CALCULATE ( MIN ( fact_prices[low_price] ), REMOVEFILTERS ( dim_date ), fact_prices[trade_date] > d - 365, fact_prices[trade_date] <= d )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: 3eaa49f4-611b-4865-b14f-7d331cc462be
+
+	measure '52W Range Label' = FORMAT ( [52W Low], "#,##0" ) & " – " & FORMAT ( [52W High], "#,##0" )
+		displayFolder: Prices
+		lineageTag: 84fad9d6-0e05-44bb-ae71-f9a7b259368a
+
+	measure 'Volatility (ann.)' = STDEV.S ( fact_prices[daily_return] ) * SQRT ( 252 )
+		formatString: 0.0%
+		displayFolder: Prices
+		lineageTag: 76e8442b-5ae1-428e-8ad6-08cba0e9ee05
+
+	measure Volume = SUM ( fact_prices[volume] )
+		formatString: #,##0
+		displayFolder: Prices
+		lineageTag: 33797faf-b240-4d5f-a0b0-48edc3017c33
+
+	measure 'Close 50D Avg' = AVERAGEX ( DATESINPERIOD ( dim_date[Date], MAX ( dim_date[Date] ), -72, DAY ), [Close (day)] )
+		formatString: ₹#,##0.00
+		displayFolder: Prices
+		lineageTag: 76e61708-bd1e-45b8-8f9f-80ff3b8a46f4
+
+	measure 'Rebased (100)' =
+			VAR firstDay  = CALCULATE ( MIN ( fact_prices[trade_date] ), ALLSELECTED ( dim_date ) )
+			VAR baseClose = CALCULATE ( [Close (day)], REMOVEFILTERS ( dim_date ), fact_prices[trade_date] = firstDay )
+			RETURN DIVIDE ( [Close (day)], baseClose ) * 100
+		formatString: 0.0
+		displayFolder: Prices
+		lineageTag: 79716666-79de-4fe7-90d8-fecc461dd6c9
+
+	measure 'Price Rows' = COUNTROWS ( fact_prices )
+		formatString: #,##0
+		displayFolder: Prices
+		lineageTag: c12d5fb0-2ff2-4202-8159-e0b0469d742d
+
+	measure 'Backup Share' = DIVIDE ( CALCULATE ( [Price Rows], dim_source[source_code] <> "yfinance" ), [Price Rows] )
+		formatString: 0.00%
+		displayFolder: Prices
+		lineageTag: 2dedadd1-c512-48e8-b522-19771aac50a5
+
+	measure 'Revenue (Rs cr)' = DIVIDE ( SUM ( fact_financials[revenue] ), 1e7 )
+		formatString: ₹#,##0
+		displayFolder: Fundamentals
+		lineageTag: e0b2d7a3-88fc-42ec-acf1-fdc1eda08e20
+
+	measure 'Net Profit (Rs cr)' = DIVIDE ( SUM ( fact_financials[net_profit] ), 1e7 )
+		formatString: ₹#,##0
+		displayFolder: Fundamentals
+		lineageTag: 924c35d8-587f-4413-8e83-355b5152d31e
+
+	measure 'Latest Shares' =
+			VAR d = CALCULATE ( MAX ( fact_financials[period_end] ), NOT ISBLANK ( fact_financials[shares_outstanding] ) )
+			RETURN CALCULATE ( MAX ( fact_financials[shares_outstanding] ), fact_financials[period_end] = d )
+		formatString: #,##0
+		displayFolder: Fundamentals
+		lineageTag: 56b2f6d0-2c9a-4448-8e89-63b24c72ef48
+
+	measure 'Latest Equity' =
+			VAR d = CALCULATE ( MAX ( fact_financials[period_end] ), NOT ISBLANK ( fact_financials[equity] ) )
+			RETURN CALCULATE ( MAX ( fact_financials[equity] ), fact_financials[period_end] = d )
+		formatString: #,##0
+		displayFolder: Fundamentals
+		lineageTag: e3c6ed0a-6536-46e5-891f-b7299ca01a2d
+
+	measure 'Market Cap (Rs cr)' = DIVIDE ( [Latest Close] * [Latest Shares], 1e7 )
+		formatString: ₹#,##0
+		displayFolder: Fundamentals
+		lineageTag: 94e40419-1920-4b30-866d-4b1a70691167
+
+	measure 'EPS TTM' =
+			VAR lastQ = CALCULATE ( MAX ( fact_financials[period_end] ), fact_financials[period_type] = "quarterly" )
+			RETURN CALCULATE ( SUM ( fact_financials[eps] ), fact_financials[period_type] = "quarterly", fact_financials[period_end] > EDATE ( lastQ, -12 ), fact_financials[period_end] <= lastQ )
+		formatString: 0.00
+		displayFolder: Fundamentals
+		lineageTag: 1e1b858d-a322-4b37-82dc-5bb8ce6a7d62
+
+	measure 'Net Profit TTM' =
+			VAR lastQ = CALCULATE ( MAX ( fact_financials[period_end] ), fact_financials[period_type] = "quarterly" )
+			RETURN CALCULATE ( SUM ( fact_financials[net_profit] ), fact_financials[period_type] = "quarterly", fact_financials[period_end] > EDATE ( lastQ, -12 ), fact_financials[period_end] <= lastQ )
+		formatString: #,##0
+		displayFolder: Fundamentals
+		lineageTag: f008959d-09bf-4710-9908-bbe638f89ece
+
+	measure 'P/E (TTM)' = DIVIDE ( [Latest Close], [EPS TTM] )
+		formatString: 0.0
+		displayFolder: Fundamentals
+		lineageTag: 7445cabf-22c4-4924-9c54-7108f19f57b3
+
+	measure P/B = DIVIDE ( [Latest Close] * [Latest Shares], [Latest Equity] )
+		formatString: 0.0
+		displayFolder: Fundamentals
+		lineageTag: 0132edc5-ee0f-4671-97bc-0bdec99ac898
+
+	measure 'ROE %' = DIVIDE ( [Net Profit TTM], [Latest Equity] )
+		formatString: 0.0%
+		displayFolder: Fundamentals
+		lineageTag: abc2a214-47b2-4fa1-8923-d99dcc43811f
+
+	measure 'Revenue YoY %' =
+			VAR lastQ = CALCULATE ( MAX ( fact_financials[period_end] ), fact_financials[period_type] = "quarterly" )
+			VAR cur  = CALCULATE ( SUM ( fact_financials[revenue] ), fact_financials[period_type] = "quarterly", fact_financials[period_end] = lastQ )
+			VAR prev = CALCULATE ( SUM ( fact_financials[revenue] ), fact_financials[period_type] = "quarterly", fact_financials[period_end] = EOMONTH ( lastQ, -12 ) )
+			RETURN DIVIDE ( cur - prev, prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Fundamentals
+		lineageTag: 4aa6e19a-57e5-40f7-af7c-11166305ea04
+
+	measure 'P/E Display' = IF ( ISBLANK ( [P/E (TTM)] ), "—", FORMAT ( [P/E (TTM)], "0.0" ) & "x" )
+		displayFolder: Fundamentals
+		lineageTag: d5fa3332-627d-4ff3-b1c8-1e372257d028
+
+	measure 'Tone (day)' = DIVIDE ( SUMX ( fact_sentiment_daily, fact_sentiment_daily[sentiment_score] * fact_sentiment_daily[article_count] ), SUM ( fact_sentiment_daily[article_count] ) )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Tone & AI
+		lineageTag: 8d063b6d-bc7f-47be-9ff6-38b38361f9e5
+
+	measure 'Tone 30D' =
+			VAR d = MIN ( MAX ( dim_date[Date] ), TODAY () )
+			RETURN CALCULATE ( [Tone (day)], REMOVEFILTERS ( dim_date ), fact_sentiment_daily[as_of_date] > d - 30, fact_sentiment_daily[as_of_date] <= d )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Tone & AI
+		lineageTag: ece863e7-b935-43ac-adf1-1ed9d2aec23b
+
+	measure 'Tone Label' = SWITCH ( TRUE (), ISBLANK ( [Tone 30D] ), "No news", [Tone 30D] > 0.15, "Positive", [Tone 30D] < -0.15, "Negative", "Neutral" )
+		displayFolder: Tone & AI
+		lineageTag: e670e76a-c3d9-40be-b292-b830f7d234f9
+
+	measure 'Tone Colour' =
+			VAR s = [Tone (day)]
+			RETURN SWITCH ( TRUE (), ISBLANK ( s ), "#EEF0F3", s > 0.15, "#4A80E8", s > 0.05, "#8FB0F2", s < -0.15, "#CF202F", s < -0.05, "#C56876", "#B8BFCC" )
+		displayFolder: Tone & AI
+		lineageTag: 6e26e1b3-e4a6-4cc4-b557-58f65e47a8f9
+
+	measure 'Tone Colour 30D' =
+			VAR s = [Tone 30D]
+			RETURN SWITCH ( TRUE (), ISBLANK ( s ), "#EEF0F3", s > 0.15, "#4A80E8", s > 0.05, "#8FB0F2", s < -0.15, "#CF202F", s < -0.05, "#C56876", "#B8BFCC" )
+		displayFolder: Tone & AI
+		lineageTag: e6e15db2-4555-4ff6-a0e9-6e1d179b227d
+
+	measure Articles = SUM ( fact_sentiment_daily[article_count] )
+		formatString: #,##0
+		displayFolder: Tone & AI
+		lineageTag: ac81833d-d6b6-4856-ba06-1ac15967c1f9
+
+	measure 'Positive Share' = DIVIDE ( SUM ( fact_sentiment_daily[positive_count] ), [Articles] )
+		formatString: 0%
+		displayFolder: Tone & AI
+		lineageTag: e2c16b2c-989b-44ab-a857-a61d2e373ddc
+
+	measure Headlines = DISTINCTCOUNT ( fact_news[article_id] )
+		formatString: #,##0
+		displayFolder: Tone & AI
+		lineageTag: 386035cf-6892-41d0-be48-cccea55bb8d8
+
+	measure 'AI Summary' = SELECTEDVALUE ( ai_summary[summary], "Pick one company to see its AI summary." )
+		displayFolder: Tone & AI
+		lineageTag: 8a9cc31e-620b-43c0-9a6e-03200b8815e9
+
+	measure 'AI Source Line' = IF ( ISBLANK ( SELECTEDVALUE ( ai_summary[document_title] ) ), "AI-generated from the company's latest annual report · not investment advice", "From " & SELECTEDVALUE ( ai_summary[document_title] ) & " · " & SELECTEDVALUE ( ai_summary[model] ) & " · not investment advice" )
+		displayFolder: Tone & AI
+		lineageTag: 345da94d-f6d9-46be-9f4c-808928d2176f
+
+	measure 'Company Line' =
+			VAR s = SELECTEDVALUE ( dim_company[sector] )
+			VAR i = SELECTEDVALUE ( dim_company[industry] )
+			VAR n = SELECTEDVALUE ( dim_company[nse_symbol] )
+			VAR b = SELECTEDVALUE ( dim_company[bse_code] )
+			RETURN s & "  ·  " & i & IF ( n <> "", "  ·  NSE " & n ) & IF ( b <> "", "  ·  BSE " & b )
+		displayFolder: Tone & AI
+		lineageTag: 2668d17e-1a03-44c5-87f7-230301524877
+
+	measure Jobs = COUNTROWS ( fact_jobs )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: e765f959-9dec-4e2f-8832-a995f709feac
+
+	measure 'Jobs Done' = CALCULATE ( [Jobs], NOT fact_jobs[status] IN { "pending", "running" } )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: 1f25dbc5-2936-4723-86c3-8b9855ed32f6
+
+	measure 'Success Rate' = DIVIDE ( CALCULATE ( [Jobs], fact_jobs[status] = "completed" ), [Jobs Done] )
+		formatString: 0.0%
+		displayFolder: Pipeline
+		lineageTag: 6c677996-e830-4870-8b24-3c873e31ff9a
+
+	measure 'Median Refresh (s)' = CALCULATE ( MEDIAN ( fact_jobs[duration_sec] ), fact_jobs[job_type] = "company_refresh", fact_jobs[status] <> "failed" )
+		formatString: 0
+		displayFolder: Pipeline
+		lineageTag: ab3cf40d-c70d-432f-8211-31b21b094093
+
+	measure 'Refreshed At' = MAX ( 'Refresh Info'[Refreshed at] )
+		formatString: d mmm yyyy h:mm AM/PM
+		displayFolder: Pipeline
+		lineageTag: 54a2dd44-1a63-42b4-8619-28f8f908303e
+
+	measure 'Refreshed Label' = "Data as of " & FORMAT ( [Refreshed At], "d mmm yyyy, h:mm AM/PM" )
+		displayFolder: Pipeline
+		lineageTag: 0f301f16-3da2-4d8d-9751-c4971d10a7de
+
+	measure 'Hours Since Daily Run' =
+			VAR t = CALCULATE ( MAX ( fact_jobs[requested_at_ist] ), REMOVEFILTERS ( dim_date ), fact_jobs[job_type] = "scheduled_run", fact_jobs[status] IN { "completed", "completed_with_errors" } )
+			RETURN DATEDIFF ( t, [Refreshed At], HOUR )
+		formatString: 0
+		displayFolder: Pipeline
+		lineageTag: 2cb18b97-05ab-4a82-b5d1-433cf00fa52f
+
+	measure 'Tracked Companies' = COUNTROWS ( dim_company )
+		formatString: 0
+		displayFolder: Pipeline
+		lineageTag: b8a88ca9-dfa0-4f87-80f7-d32ea0bd8e7e
+
+	measure 'Tracked Label' = FORMAT ( [Tracked Companies], "0" ) & " / 10"
+		displayFolder: Pipeline
+		lineageTag: 0e10cd06-b2e9-4103-baf3-79e5b54654f7
+
+	measure 'Last Price Date' = CALCULATE ( MAX ( fact_prices[trade_date] ), REMOVEFILTERS ( dim_date ) )
+		formatString: d mmm yyyy
+		displayFolder: Pipeline
+		lineageTag: e2385311-ae39-494a-8b5a-ae1db2dc233c
+
+	measure 'Days Since Price' = DATEDIFF ( [Last Price Date], [Refreshed At], DAY )
+		formatString: 0
+		displayFolder: Pipeline
+		lineageTag: 32fdec85-2a53-407a-b2f9-a51dce58c66d
+
+	measure 'Last News Date' = CALCULATE ( MAX ( fact_news[published_date] ), REMOVEFILTERS ( dim_date ) )
+		formatString: d mmm yyyy
+		displayFolder: Pipeline
+		lineageTag: a32096c4-b551-4805-9b68-1c7de6ba9e9e
+
+	measure 'Last AI Run' = CALCULATE ( MAX ( fact_ai_runs[run_date] ), REMOVEFILTERS ( dim_date ) )
+		formatString: d mmm yyyy
+		displayFolder: Pipeline
+		lineageTag: 414f58e8-fe61-4e13-ae7e-a410943ad1af
+
+	measure 'Last Refresh Status' =
+			VAR t = CALCULATE ( MAX ( fact_jobs[requested_at_ist] ), REMOVEFILTERS ( dim_date ), fact_jobs[job_type] = "company_refresh" )
+			RETURN CALCULATE ( SELECTEDVALUE ( fact_jobs[status] ), REMOVEFILTERS ( dim_date ), fact_jobs[requested_at_ist] = t )
+		displayFolder: Pipeline
+		lineageTag: 82445362-aaf8-4598-9696-4c647740d3e9
+
+	measure Steps = COUNTROWS ( fact_job_steps )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: ac792985-e335-4f97-af31-cf39a6474697
+
+	measure 'Failed Steps' = CALCULATE ( [Steps], fact_job_steps[step_status] = "failed" )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: b6e0c176-e87e-4eca-93f0-9116ddb8acfe
+
+	measure 'AI Calls' = COUNTROWS ( fact_ai_runs )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: 8ca3fb5d-95a5-4116-a654-4126ce2d4738
+
+	measure 'AI Failures' = CALCULATE ( [AI Calls], fact_ai_runs[status] = "failed" )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: cd298ed5-f964-4742-8464-51bd0c73d371
+
+	measure 'AI Tokens' = SUM ( fact_ai_runs[input_tokens] ) + SUM ( fact_ai_runs[output_tokens] )
+		formatString: #,##0
+		displayFolder: Pipeline
+		lineageTag: 8169dfeb-598d-462d-b202-3abf19000bb5
+
+	measure 'Compare Title' =
+			VAR k = SELECTEDVALUE ( 'Compare Metric'[Compare Metric Order], 0 )
+			RETURN "Compared on: " & SWITCH ( k, 0, "P/E (TTM), times", 1, "P/B, times", 2, "ROE, %", 3, "Revenue growth YoY, %", 4, "Return in range, %", 5, "Volatility, % a year", 6, "News tone, 30 days (−1 to +1)" )
+		displayFolder: Labels
+		lineageTag: 042499b9-a21c-44d0-93f2-b117e4aa5925
+
+	measure 'Market Cap Label' = FORMAT ( [Market Cap (Rs cr)] / 1e5, "₹0.00" ) & " L cr"
+		displayFolder: Labels
+		lineageTag: 634b9a0f-15de-4cf4-9f38-eff77318a046
+
+	measure 'EPS Line' = IF ( ISBLANK ( [EPS TTM] ), "no quarterly EPS yet", "EPS ₹" & FORMAT ( [EPS TTM], "0.00" ) & ", last 4 quarters" )
+		displayFolder: Labels
+		lineageTag: 9a388d72-7fa7-42c4-8bbf-e02ecaf74fda
+
+	measure 'Volatility Line' = "volatility " & FORMAT ( [Volatility (ann.)], "0%" ) & " a year"
+		displayFolder: Labels
+		lineageTag: df78ca62-f952-486a-bc9e-7d7f014c1d81
+
+	measure 'Articles 30D' =
+			VAR d = MIN ( MAX ( dim_date[Date] ), TODAY () )
+			RETURN CALCULATE ( [Articles], REMOVEFILTERS ( dim_date ), fact_sentiment_daily[as_of_date] > d - 30, fact_sentiment_daily[as_of_date] <= d )
+		formatString: #,##0
+		displayFolder: Labels
+		lineageTag: c9b048da-5427-40d5-8499-2446999afa64
+
+	measure 'Tone Line' = "score " & FORMAT ( [Tone 30D], "+0.00;-0.00;0.00" ) & " on a −1 to +1 scale · " & FORMAT ( [Articles 30D], "#,##0" ) & " articles"
+		displayFolder: Labels
+		lineageTag: 5eee4779-0ca1-4607-9cf1-81881a3b04c5
+
+	measure 'Tone Cell' = [Tone Label] & " " & FORMAT ( [Tone 30D], "+0.00;-0.00;0.00" )
+		displayFolder: Labels
+		lineageTag: a0245ac0-3686-417d-af35-ddb8805178bd
+
+	measure 'Change Colour' = IF ( [Day Change %] < 0, "#CF202F", "#067A49" )
+		displayFolder: Labels
+		lineageTag: 963adf9e-0286-4b37-8e2e-af090375942f
+
+	measure 'Return Colour' = IF ( [Period Return %] < 0, "#CF202F", "#067A49" )
+		displayFolder: Labels
+		lineageTag: 92667d6f-de38-40ea-8f28-9445c209e639
+
+	measure 'Tone (30D window)' =
+			VAR last = CALCULATE ( MAX ( fact_sentiment_daily[as_of_date] ), REMOVEFILTERS ( dim_date ) )
+			VAR x = MAX ( dim_date[Date] )
+			RETURN IF ( x > last - 30 && x <= last, [Tone (day)] )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Labels
+		lineageTag: d30c3baa-71a6-4fe9-9c47-465e5f47aef8
+
+	measure 'Median Refresh Label' = IF ( ISBLANK ( [Median Refresh (s)] ), "—", FORMAT ( [Median Refresh (s)], "0" ) & " s" )
+		displayFolder: Labels
+		lineageTag: 10e46749-1868-4ec7-adbe-af57bf85c354
+
+	measure 'Hours Since Label' = IF ( ISBLANK ( [Hours Since Daily Run] ), "—", FORMAT ( [Hours Since Daily Run], "0" ) & " h" )
+		displayFolder: Labels
+		lineageTag: 57c3c456-7b6a-487a-b4f4-20e47e5ffe5f
+
+	measure 'Daily Run Status' = IF ( [Hours Since Daily Run] <= 74, "weekdays 19:30 IST · OK", "late, check the scheduler" )
+		displayFolder: Labels
+		lineageTag: 04baaec7-81f6-4367-a35c-87ca4783db97
+
+	measure 'Daily Run Colour' = IF ( [Hours Since Daily Run] <= 74, "#067A49", "#CF202F" )
+		displayFolder: Labels
+		lineageTag: 0c1cf0a3-441a-41bc-9b11-2455ec397376
+
+	measure 'Backup Line' = FORMAT ( CALCULATE ( [Price Rows], dim_source[source_code] <> "yfinance" ), "#,##0" ) & " of " & FORMAT ( [Price Rows], "#,##0" ) & " rows, not Yahoo"
+		displayFolder: Labels
+		lineageTag: 08f62390-f2f4-40ad-b54f-87ac5fbc10dd
+
+	measure 'Last Tone Date' = CALCULATE ( MAX ( fact_sentiment_daily[as_of_date] ), REMOVEFILTERS ( dim_date ) )
+		formatString: d mmm yyyy
+		displayFolder: Labels
+		lineageTag: 9087323a-06b0-418c-9d5c-49a444f19cf6
+
+	measure 'Compare Value' =
+			VAR k = SELECTEDVALUE ( 'Compare Metric'[Compare Metric Order], 0 )
+			RETURN SWITCH ( k, 0, [P/E (TTM)], 1, [P/B], 2, [ROE %] * 100, 3, [Revenue YoY %] * 100, 4, [Period Return %] * 100, 5, [Volatility (ann.)] * 100, 6, [Tone 30D] )
+		formatString: #,##0.0#
+		displayFolder: Labels
+		lineageTag: d9b89b8c-fefe-45e3-8c93-08b89a470539
+
+	measure 'AI Summary Text' =
+			VAR s = SELECTEDVALUE ( ai_summary[summary] )
+			RETURN IF ( NOT ISBLANK ( s ), s, IF ( HASONEVALUE ( dim_company[company_name] ), "No annual-report summary for this company yet. It appears here once the pipeline has analysed the company's annual report and you refresh.", "Pick one company to see its AI summary." ) )
+		displayFolder: Labels
+		lineageTag: 93625e9d-ecf7-4c10-9fed-8d729a078826
+
+	measure 'AI Points Note' = IF ( ISEMPTY ( ai_points ), "No AI key points yet for this company. They are drawn from its annual report, so they appear once the pipeline has analysed one and you refresh.", "" )
+		displayFolder: Labels
+		lineageTag: 5442206a-76ab-4160-aa8e-fb166b491fe7
+
+	measure 'Revenue 8Q' =
+			VAR lastQ = CALCULATE ( MAX ( fact_financials[period_end] ), REMOVEFILTERS ( fact_financials[period_label], fact_financials[period_sort], fact_financials[period_end], fact_financials[fiscal_year] ), fact_financials[period_type] = "quarterly" )
+			VAR cur = MAX ( fact_financials[period_end] )
+			RETURN IF ( cur > EDATE ( lastQ, -24 ), [Revenue (Rs cr)] )
+		formatString: ₹#,##0
+		displayFolder: Labels
+		lineageTag: 3aadc311-c6e6-4f83-a79a-076618c573b2
+
+	measure 'Net Profit 8Q' =
+			VAR lastQ = CALCULATE ( MAX ( fact_financials[period_end] ), REMOVEFILTERS ( fact_financials[period_label], fact_financials[period_sort], fact_financials[period_end], fact_financials[fiscal_year] ), fact_financials[period_type] = "quarterly" )
+			VAR cur = MAX ( fact_financials[period_end] )
+			RETURN IF ( cur > EDATE ( lastQ, -24 ), [Net Profit (Rs cr)] )
+		formatString: ₹#,##0
+		displayFolder: Labels
+		lineageTag: f877709e-e4f0-40d3-a503-275da07c943e
+
+	measure 'Price Rows 12M' =
+			VAR last = CALCULATE ( MAX ( fact_prices[trade_date] ), REMOVEFILTERS ( dim_date ) )
+			VAR x = MAX ( dim_date[Date] )
+			RETURN IF ( x > EOMONTH ( last, -12 ), [Price Rows] )
+		formatString: #,##0
+		displayFolder: Labels
+		lineageTag: 07822d56-c520-4378-b2ee-aa994a67b921
+
+	measure 'Last Refresh Label' =
+			VAR t = CALCULATE ( MAX ( fact_jobs[requested_at_ist] ), REMOVEFILTERS ( dim_date ), fact_jobs[job_type] = "company_refresh" )
+			RETURN IF ( ISBLANK ( t ), "daily runs only", [Last Refresh Status] & " · " & FORMAT ( t, "d mmm yyyy" ) )
+		displayFolder: Labels
+		lineageTag: 244aa77e-348e-471d-8256-0edc473f67e6
+
+	measure 'News Tone Colour' = SWITCH ( SELECTEDVALUE ( fact_news[Tone] ), "Positive", "#4A80E8", "Negative", "#CF202F", "Neutral", "#7C8594", "#B8BFCC" )
+		displayFolder: Labels
+		lineageTag: db29f368-c0c4-4956-a468-cf338c0611e1
+
+	measure 'News Summary Line' =
+			VAR d = CALCULATE ( MAX ( fact_news[published_date] ), REMOVEFILTERS ( dim_date ) )
+			VAR n = CALCULATE ( COUNTROWS ( fact_news ), REMOVEFILTERS ( dim_date ), fact_news[published_date] > d - 30 )
+			VAR pos = CALCULATE ( COUNTROWS ( fact_news ), REMOVEFILTERS ( dim_date ), fact_news[published_date] > d - 30, fact_news[sentiment_label] = "positive" )
+			VAR neg = CALCULATE ( COUNTROWS ( fact_news ), REMOVEFILTERS ( dim_date ), fact_news[published_date] > d - 30, fact_news[sentiment_label] = "negative" )
+			RETURN IF ( n = 0, "No headlines in the last 30 days.", "Last 30 days: " & FORMAT ( n, "#,##0" ) & " headlines · " & FORMAT ( pos, "0" ) & " positive, " & FORMAT ( neg, "0" ) & " negative, the rest neutral · newest first" )
+		displayFolder: Labels
+		lineageTag: 31c41640-883d-4167-a639-9e687c41a22b
+
+	measure 'Vol Axis Min' = MINX ( ALLSELECTED ( dim_company[company_name] ), [Volatility (ann.)] ) * 0.8
+		formatString: 0%
+		displayFolder: Labels
+		lineageTag: df2747d9-6958-4c90-8c4a-fa4d0588a3ff
+
+	measure 'Vol Axis Max' = MAXX ( ALLSELECTED ( dim_company[company_name] ), [Volatility (ann.)] ) * 1.15
+		formatString: 0%
+		displayFolder: Labels
+		lineageTag: 6875a678-d456-462e-94fb-fd748ac596bd
+
+	measure 'Return Axis Min' = MIN ( 0, MINX ( ALLSELECTED ( dim_company[company_name] ), [Period Return %] ) ) - 0.08
+		formatString: 0%
+		displayFolder: Labels
+		lineageTag: ef176943-5b03-4a71-bcad-4c8e8a59411a
+
+	measure 'Return Axis Max' = MAX ( 0, MAXX ( ALLSELECTED ( dim_company[company_name] ), [Period Return %] ) ) + 0.08
+		formatString: 0%
+		displayFolder: Labels
+		lineageTag: 4fb3d291-7e6f-4854-81b2-1ee3a34ff652
+
+	column placeholder
+		isHidden
+		lineageTag: 5743d4d3-fc5b-4b1e-9af6-4312571fa095
+		isNameInferred
+		sourceColumn: [placeholder]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "placeholder", BLANK () )
+

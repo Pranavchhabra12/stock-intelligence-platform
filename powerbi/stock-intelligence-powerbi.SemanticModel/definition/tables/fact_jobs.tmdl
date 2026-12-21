@@ -1,0 +1,129 @@
+table fact_jobs
+	lineageTag: e6c2a8f5-827f-4bba-a2a4-cf25eae1f270
+
+	column job_id
+		dataType: string
+		isHidden
+		lineageTag: 98cbba40-9545-4eb8-926b-50f5c6e56e9f
+		summarizeBy: none
+		sourceColumn: job_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column job_type
+		dataType: string
+		lineageTag: 79012f7c-bf00-4eac-9615-1aee91d08b6b
+		summarizeBy: none
+		sourceColumn: job_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 12824af5-1d94-4fe7-86a0-e3bd9c86bc75
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column triggered_by
+		dataType: string
+		lineageTag: 13624c10-cdd3-4353-9325-98fde8c0a0e4
+		summarizeBy: none
+		sourceColumn: triggered_by
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 70081a53-9f38-4296-8cc1-f0a300b16729
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column attempts
+		dataType: int64
+		formatString: 0
+		lineageTag: d169549d-a686-4c42-b70e-e4484511b763
+		summarizeBy: sum
+		sourceColumn: attempts
+
+		annotation SummarizationSetBy = Automatic
+
+	column requested_at_ist
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e1abc2b7-212d-46b0-bb13-4ae9f7ac68c9
+		summarizeBy: none
+		sourceColumn: requested_at_ist
+
+		variation Variation
+			isDefault
+			relationship: 00a08029-a9a4-4dd8-beb7-5893cd282449
+			defaultHierarchy: LocalDateTable_6d167ece-be02-4887-bb0d-44869d14640f.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column requested_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 3c7fcaef-ae09-422c-b962-8ffd3624fe35
+		summarizeBy: none
+		sourceColumn: requested_date
+
+		variation Variation
+			isDefault
+			relationship: 39d2520b-59a1-4b65-b771-afa284573509
+			defaultHierarchy: LocalDateTable_351ac6bf-a5e0-4e43-bbe1-67a9bc9649dc.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column duration_sec
+		dataType: double
+		lineageTag: ea41efac-df3c-4e22-bd8f-34ea8b249149
+		summarizeBy: sum
+		sourceColumn: duration_sec
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column error
+		dataType: string
+		lineageTag: 5931b65d-3dc0-479b-8f59-def85ce1d0d2
+		summarizeBy: none
+		sourceColumn: error
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Job type' = SWITCH ( fact_jobs[job_type], "company_refresh", "Company refresh", "scheduled_run", "Daily run", "feeds_run", "News feeds", fact_jobs[job_type] )
+		lineageTag: 8983b205-b029-4658-b707-3cf4db19511a
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Started by' = SWITCH ( fact_jobs[triggered_by], "api", "Website", "schedule", "Schedule", "manual", "Manual", fact_jobs[triggered_by] )
+		lineageTag: d7ab0199-0341-4b37-b61a-e5347ccf0817
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Result = SWITCH ( fact_jobs[status], "completed", "Completed", "completed_with_errors", "With errors", "failed", "Failed", "running", "Running", "pending", "Pending", fact_jobs[status] )
+		lineageTag: 73b0ae15-28d3-4b42-80c3-48c94c83b518
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'analytics fact_jobs' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("aws-0-ap-southeast-1.pooler.supabase.com:5432", "postgres"),
+				    analytics_fact_jobs = Source{[Schema="analytics",Item="fact_jobs"]}[Data]
+				in
+				    analytics_fact_jobs
+

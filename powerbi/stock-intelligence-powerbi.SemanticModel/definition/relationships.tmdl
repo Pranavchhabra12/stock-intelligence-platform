@@ -1,0 +1,129 @@
+relationship d01473b6-623d-4efa-bb00-829e428e1bb4
+	joinOnDateBehavior: datePartOnly
+	fromColumn: ai_summary.publication_date
+	toColumn: LocalDateTable_b7776bc7-4108-444a-b57f-3a5d3154f7f5.Date
+
+relationship 2de014ed-380d-47ea-a8dc-135e6a37b521
+	joinOnDateBehavior: datePartOnly
+	fromColumn: ai_summary.analysed_at_ist
+	toColumn: LocalDateTable_2fb3af86-3c28-4a91-a047-158e4a6190d9.Date
+
+relationship d634b29d-5121-4a56-92cd-ade03191b9a7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: dim_company.tracked_on
+	toColumn: LocalDateTable_88a75be1-3b62-4e56-a169-f69d4a86be5a.Date
+
+relationship 54d5407a-f520-4ed2-92c0-3837cb1aaeea
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_ai_runs.run_date
+	toColumn: LocalDateTable_a3bc3829-47dc-48fb-8ef8-43f1c303a492.Date
+
+relationship cd42bcbc-4da0-4074-88e5-15ee3ddfdcf5
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_financials.period_end
+	toColumn: LocalDateTable_808b07b6-4316-4789-946a-7a91ab98adef.Date
+
+relationship 00a08029-a9a4-4dd8-beb7-5893cd282449
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_jobs.requested_at_ist
+	toColumn: LocalDateTable_6d167ece-be02-4887-bb0d-44869d14640f.Date
+
+relationship 39d2520b-59a1-4b65-b771-afa284573509
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_jobs.requested_date
+	toColumn: LocalDateTable_351ac6bf-a5e0-4e43-bbe1-67a9bc9649dc.Date
+
+relationship abac1ee4-d847-483d-a3d8-dafa1487a6ca
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_news.published_date
+	toColumn: LocalDateTable_71829674-5254-413f-8e7e-4efa8b982783.Date
+
+relationship 6c30e506-1311-47d7-b43f-8841b92b056a
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_news.published_at_ist
+	toColumn: LocalDateTable_5f04a234-55e2-4d1c-a625-513b9c38b12e.Date
+
+relationship ba01014e-ef12-4ded-93c3-e44d02e3210d
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_prices.trade_date
+	toColumn: LocalDateTable_3e9bc813-7ae6-4c74-b6b2-0ccfd4bb12a1.Date
+
+relationship 7ab17f01-1c80-4b03-af11-a0595c9b0f0e
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_provider_fetches.last_attempt_ist
+	toColumn: LocalDateTable_82e7ebcc-743b-4ba8-ba31-86af781261c7.Date
+
+relationship a2a08f79-d1af-40f3-8a82-bbd30c4c6465
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_provider_fetches.last_success_ist
+	toColumn: LocalDateTable_17ee001a-5e16-4fc1-9d77-df6c7f22bc5a.Date
+
+relationship 2068d7ce-81f5-479f-a4cb-d72243d66be1
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_sentiment_daily.as_of_date
+	toColumn: LocalDateTable_ebd254ac-64f1-4f47-a858-ca0b5b1b5de4.Date
+
+relationship AutoDetected_6ccb18ad-2b6a-4cb5-8c0d-d1dd86adeef3
+	fromColumn: fact_prices.source_id
+	toColumn: dim_source.source_id
+
+relationship AutoDetected_6f55de23-808b-4502-9b03-1a0bda065464
+	fromColumn: fact_job_steps.job_id
+	toColumn: fact_jobs.job_id
+
+relationship fact_prices_company_id_dim_company_company_id
+	fromColumn: fact_prices.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_financials_company_id_dim_company_company_id
+	fromColumn: fact_financials.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_sentiment_daily_company_id_dim_company_company_id
+	fromColumn: fact_sentiment_daily.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_news_company_id_dim_company_company_id
+	fromColumn: fact_news.company_id
+	toColumn: dim_company.company_id
+
+relationship ai_summary_company_id_dim_company_company_id
+	fromColumn: ai_summary.company_id
+	toColumn: dim_company.company_id
+
+relationship ai_points_company_id_dim_company_company_id
+	fromColumn: ai_points.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_jobs_company_id_dim_company_company_id
+	fromColumn: fact_jobs.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_provider_fetches_company_id_dim_company_company_id
+	fromColumn: fact_provider_fetches.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_ai_runs_company_id_dim_company_company_id
+	fromColumn: fact_ai_runs.company_id
+	toColumn: dim_company.company_id
+
+relationship fact_prices_trade_date_dim_date_Date
+	fromColumn: fact_prices.trade_date
+	toColumn: dim_date.Date
+
+relationship fact_sentiment_daily_as_of_date_dim_date_Date
+	fromColumn: fact_sentiment_daily.as_of_date
+	toColumn: dim_date.Date
+
+relationship fact_news_published_date_dim_date_Date
+	fromColumn: fact_news.published_date
+	toColumn: dim_date.Date
+
+relationship fact_jobs_requested_date_dim_date_Date
+	fromColumn: fact_jobs.requested_date
+	toColumn: dim_date.Date
+
+relationship fact_ai_runs_run_date_dim_date_Date
+	fromColumn: fact_ai_runs.run_date
+	toColumn: dim_date.Date
+
