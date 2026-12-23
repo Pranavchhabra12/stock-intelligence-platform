@@ -913,3 +913,6 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--sticky-top) + 3.5
 .status-facts dd { margin: 0.15rem 0 0; font-size: var(--step-2); }
 
 .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+/* keep the search glow from widening the page on phones */
+.hero { overflow-x: clip; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
