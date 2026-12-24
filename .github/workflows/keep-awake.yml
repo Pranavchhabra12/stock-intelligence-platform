@@ -7,6 +7,10 @@ name: Keep the API awake
 # hours and pings every 5 minutes itself; a new run starts every 3 hours and takes over, so the API
 # never sits idle for the 15 minutes it takes to fall asleep.
 #
+# It also starts the hourly news run, because GitHub's scheduler drops many of those runs: on the
+# first ping after :30 UTC (the top of the hour in India), 09:00-19:00 IST on weekdays, unless one
+# has already started since then. The schedule in collect-feeds.yml stays as a backup.
+#
 # Budget: this is the only free web service left running on the Render workspace, and 24/7 uses
 # 672-744 of Render's 750 free hours a month. Resuming another free web service would push the
 # total over, and Render then pauses the API until the next month. GitHub Actions minutes are free
@@ -23,7 +27,12 @@ concurrency:
   group: keep-awake
   cancel-in-progress: true   # a newer run takes over; the ping never stops for long
 
+permissions:
+  actions: write   # to start the news run
+
 env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
   URL: https://stock-intelligence-api-qjn3.onrender.com/health
 
 jobs:
@@ -34,9 +43,19 @@ jobs:
       - name: Ping /health every 5 minutes
         run: |
           stop_s=$(( $(date +%s) + 340 * 60 ))
+          start_feeds() {
+            read -r day hour minute <<< "$(date -u '+%u %-H %-M')"
+            [ "$day" -le 5 ] && [ "$hour" -ge 3 ] && [ "$hour" -le 13 ] && [ "$minute" -ge 30 ] || return 0
+            since="$(date -u +%Y-%m-%dT%H):30:00Z"
+            last=$(gh run list --workflow collect-feeds.yml --limit 1 --json createdAt --jq '.[0].createdAt') || return 1
+            [[ "$last" < "$since" ]] || return 0
+            gh workflow run collect-feeds.yml --ref main || return 1
+            echo "Started the news run."
+          }
           while [ "$(date +%s)" -lt "$stop_s" ]; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$URL" || echo 000)
             echo "$(date -u +%H:%M) /health -> $code"
+            start_feeds || echo "Could not start the news run; trying again at the next ping."
             sleep 300
           done
           echo "Handing over to the next run."
