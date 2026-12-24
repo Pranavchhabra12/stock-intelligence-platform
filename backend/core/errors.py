@@ -34,6 +34,11 @@ class NotFoundError(AppError):
     code = "not_found"
 
 
+class UnauthorizedError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"

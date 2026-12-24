@@ -83,7 +83,7 @@ documentation/      architecture, database, API, decisions, checklist
 | GET | `/health` | Service and database check |
 | GET | `/stocks` | Every company in Power BI (tracked), with its latest close, day change and 30 days of news tone |
 | GET | `/stocks/{ticker}/page` | Everything a company page shows, in one request |
-| POST | `/stocks/{ticker}/track` | Add a company to Power BI: collected daily and analysed by AI (capped at 10 on the live site) |
+| POST | `/stocks/{ticker}/track` | Add a company to Power BI: collected daily and analysed by AI (needs the password; capped at 10 on the live site) |
 | GET | `/stocks/{ticker}/summary` | Latest price, 52-week range, market cap, P/E, P/B, dividend yield, ROE and growth |
 | GET | `/stocks/search?q=` | Search by name, abbreviation, symbol, BSE code or ISIN (typo-tolerant) |
 | GET | `/stocks/{ticker}?exchange=` | Company details with all listings |

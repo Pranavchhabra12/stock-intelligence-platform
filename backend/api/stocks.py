@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import unquote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Path, Query, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from backend.api.jobs import JobServiceDep
 from backend.core.config import get_settings
-from backend.core.errors import AppError, NotFoundError
+from backend.core.errors import (
+    AppError,
+    NotFoundError,
+    ServiceUnavailableError,
+    UnauthorizedError,
+)
 from backend.database.connection import get_connection, get_engine
 from backend.database.repositories import CompanyRepository
 from backend.providers.market_data import provider_from_settings
@@ -65,6 +72,18 @@ def get_market_chain() -> FallbackMarketDataProvider:
 
 
 MarketChain = Annotated[FallbackMarketDataProvider, Depends(get_market_chain)]
+
+
+def require_powerbi_password(
+    x_powerbi_password: Annotated[str, Header(description="Percent-encoded Power BI password")] = "",
+) -> None:
+    """Adding or removing a Power BI company needs the owner's password."""
+    secret = get_settings().powerbi_password
+    expected = secret.get_secret_value() if secret else ""
+    if not expected:
+        raise ServiceUnavailableError("Adding and removing companies is switched off")
+    if not hmac.compare_digest(unquote(x_powerbi_password).encode(), expected.encode()):
+        raise UnauthorizedError("Wrong password")
 
 
 class NotInPowerBiError(AppError):
@@ -322,14 +341,15 @@ def get_company_page(conn: DbConnection, ticker: Ticker, service: JobServiceDep)
     )
 
 
-@router.post("/{ticker}/track", response_model=TrackResponse, responses={
+@router.post("/{ticker}/track", response_model=TrackResponse,
+             dependencies=[Depends(require_powerbi_password)], responses={
     **_ERRORS, 409: {"model": ErrorResponse, "description": "Power BI already follows the most companies allowed"}})
 def track_company(
     conn: DbConnection, ticker: Ticker, service: JobServiceDep, background: BackgroundTasks,
 ) -> TrackResponse:
     """Add a company to Power BI: it is then collected every day and analysed by AI.
 
-    Anyone can add one, up to `MAX_TRACKED_COMPANIES`. A newly added company gets a full
+    Needs the password; up to `MAX_TRACKED_COMPANIES`. A newly added company gets a full
     refresh straight away (AI included) when there's room to run one.
     """
     company_id, name = _company_id(conn, ticker)
@@ -345,7 +365,8 @@ def track_company(
                          tracked_count=count, cap=settings.max_tracked_companies, job_id=job_id)
 
 
-@router.delete("/{ticker}/track", response_model=UntrackResponse, responses={
+@router.delete("/{ticker}/track", response_model=UntrackResponse,
+               dependencies=[Depends(require_powerbi_password)], responses={
     **_ERRORS, 409: {"model": ErrorResponse, "description": "One of the starting companies, which stay in Power BI"}})
 def untrack_company(conn: DbConnection, ticker: Ticker) -> UntrackResponse:
     """Remove a company from Power BI: it stops being collected daily and analysed by AI.

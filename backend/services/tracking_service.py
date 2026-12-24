@@ -1,5 +1,5 @@
 """Adding a company to Power BI: from then on it is collected every day, analysed by AI and
-included in the dashboard data. Anyone can add one, up to a cap that protects the free tiers."""
+included in the dashboard data. Up to a cap that protects the free tiers."""
 
 from __future__ import annotations
 
