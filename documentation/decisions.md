@@ -54,3 +54,4 @@ Short records of architectural choices and why they were made. The finalised sta
 | 48 | Anyone can add a company to Power BI, capped at 25 | Lets visitors shape the dashboard without letting one person exhaust Gemini, Render or GitHub limits |
 | 49 | One request per company page | Eleven parallel calls queued on six database connections and took 35-40 s; one call over one connection takes a few seconds at worst |
 | 50 | Keep the API awake 24/7 (replaces 46) | Visitors never wait for a wake-up. The other free Render web services were suspended so the API alone fits in the 750 free hours a month |
+| 51 | Adding and removing Power BI companies needs a password (replaces the open access in 48) | The list is the dashboard's content, so only the owner should change it |

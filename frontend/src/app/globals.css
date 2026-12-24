@@ -877,6 +877,11 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--sticky-top) + 3.5
 }
 @media (pointer: coarse) { .track-remove { min-height: 2.75rem; } }
 .track-confirm { display: inline-flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
+.track-password {
+  font: inherit; font-size: 1rem; width: 11rem; max-width: 100%;
+  color: var(--ink-2); background: var(--paper);
+  border: 1.5px solid var(--line); border-radius: 999px; padding: 0.3rem 0.9rem; min-height: 2.75rem;
+}
 .track-button.danger { color: var(--down); border-color: var(--down); }
 @media (hover: hover) and (pointer: fine) {
   .track-button.danger:not(:disabled):hover { background: var(--down); color: #fff; }

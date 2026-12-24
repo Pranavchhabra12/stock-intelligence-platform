@@ -61,7 +61,7 @@ Next.js (App Router) in `frontend/`, deployed separately from the API.
 
 - **Listed:** every NSE company, loaded monthly from NSE's official equity list (`backend.database.load_universe`, the "Load NSE company list" workflow). Searchable and viewable.
 - **Tracked:** companies in Power BI. Only these are collected in the daily and hourly runs, matched against news, analysed by AI and shown on the home page.
-- Opening an untracked company with no stored data starts a one-off refresh (prices, results and news; AI skipped). "Add to Power BI" (`POST /stocks/{ticker}/track`) tracks it and runs a full refresh. Anyone can add, up to `MAX_TRACKED_COMPANIES` (25); an advisory lock stops two visitors from both taking the last free place.
+- Opening an untracked company with no stored data starts a one-off refresh (prices, results and news; AI skipped). "Add to Power BI" (`POST /stocks/{ticker}/track`) tracks it and runs a full refresh. Adding and removing need `POWERBI_PASSWORD`, up to `MAX_TRACKED_COMPANIES` (25); an advisory lock stops two requests from both taking the last free place.
 - A company page is one request (`GET /stocks/{ticker}/page`), read over one database connection instead of eleven parallel calls. Home-page links don't prefetch, and the website's functions run in Singapore (`frontend/vercel.json`), next to the API.
 
 ## Pipelines (Phase 5)

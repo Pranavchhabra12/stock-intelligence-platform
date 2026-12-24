@@ -8,7 +8,7 @@ import { ApiError, browserApi, type TrackResponse, type UntrackResponse } from "
 import { JOB_STARTED_EVENT, type JobStartedDetail } from "@/lib/events";
 
 /** "Add to Power BI": the company is then collected daily, rated by AI and included in the
- * dashboard data. Anyone can add one, up to the demo's cap, and remove one a visitor added.
+ * dashboard data. Adding, up to the demo's cap, and removing need the owner's password.
  * The starting companies stay, so the dashboard is never empty. */
 export default function TrackButton({ ticker, name, tracked, canRemove, count, cap }: {
   ticker: string;
@@ -25,17 +25,34 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
   const [tracking, setTracking] = useState(count);
   const [busy, setBusy] = useState<"add" | "remove" | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const full = !isTracked && tracking >= cap;
   const path = `/stocks/${encodeURIComponent(ticker)}/track`;
 
+  // Encoded, because a header can't carry every character a password can.
+  const auth = () => ({ "X-Powerbi-Password": encodeURIComponent(password) });
+  const refused = (err: unknown) => {
+    if (!(err instanceof ApiError)) return null;
+    if (err.status === 401) return "Wrong password.";
+    if (err.status === 503) return "Adding and removing companies is switched off right now.";
+    return null;
+  };
+  const passwordInput = (
+    <input type="password" className="track-password" value={password} autoFocus required
+           aria-label="Password" placeholder="Password" autoComplete="current-password"
+           onChange={(e) => setPassword(e.target.value)} />
+  );
+
   const add = async () => {
     setBusy("add");
     setMessage(null);
     try {
-      const res = await browserApi<TrackResponse>(path, { method: "POST" });
+      const res = await browserApi<TrackResponse>(path, { method: "POST", headers: auth() });
       setTracked(true);
+      setAsking(false);
       setRemovable(true);
       setTracking(res.tracked_count);
       setMessage(res.created
@@ -51,9 +68,9 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
       await showTrackedCompany(ticker).catch(() => false);
       router.refresh();
     } catch (err) {
-      setMessage(err instanceof ApiError && err.status === 409
+      setMessage(refused(err) ?? (err instanceof ApiError && err.status === 409
         ? `Power BI already follows ${cap} companies, the most this free demo allows.`
-        : "Couldn’t add it right now. Try again in a moment.");
+        : "Couldn’t add it right now. Try again in a moment."));
     } finally {
       setBusy(null);
     }
@@ -63,7 +80,7 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
     setBusy("remove");
     setMessage(null);
     try {
-      const res = await browserApi<UntrackResponse>(path, { method: "DELETE" });
+      const res = await browserApi<UntrackResponse>(path, { method: "DELETE", headers: auth() });
       setTracked(false);
       setConfirming(false);
       setTracking(res.tracked_count);
@@ -71,6 +88,10 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
       await showRemovedCompany(ticker).catch(() => false);
       router.refresh();
     } catch (err) {
+      if (refused(err)) {
+        setMessage(refused(err));
+        return;
+      }
       setConfirming(false);
       if (err instanceof ApiError && err.status === 409) {
         setRemovable(false);
@@ -98,17 +119,18 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
           </button>
         )}
         {confirming && (
-          <span className="track-confirm" role="group" aria-label={`Remove ${name} from Power BI?`}>
+          <form className="track-confirm" aria-label={`Remove ${name} from Power BI?`}
+                onSubmit={(e) => { e.preventDefault(); remove(); }}>
             <span className="small">Stop updating {name} every day? Its data so far is kept.</span>
-            <button type="button" className="track-button danger" onClick={remove} disabled={busy !== null}
-                    autoFocus>
+            {passwordInput}
+            <button type="submit" className="track-button danger" disabled={busy !== null}>
               {busy === "remove" ? "Removing…" : "Remove from Power BI"}
             </button>
             <button type="button" className="track-remove" disabled={busy !== null}
                     onClick={() => { setConfirming(false); requestAnimationFrame(() => removeRef.current?.focus()); }}>
               Keep it
             </button>
-          </span>
+          </form>
         )}
         {message && <span className="small muted" role="status">{message}</span>}
       </span>
@@ -116,9 +138,23 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
   }
   return (
     <span className="track">
-      <button type="button" className="track-button" onClick={add} disabled={busy !== null || full}>
-        {busy === "add" ? "Adding…" : "Add to Power BI"}
-      </button>
+      {asking ? (
+        <form className="track-confirm" onSubmit={(e) => { e.preventDefault(); add(); }}>
+          {passwordInput}
+          <button type="submit" className="track-button" disabled={busy !== null}>
+            {busy === "add" ? "Adding…" : "Add"}
+          </button>
+          <button type="button" className="track-remove" disabled={busy !== null}
+                  onClick={() => { setAsking(false); setMessage(null); }}>
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <button type="button" className="track-button" disabled={full}
+                onClick={() => { setMessage(null); setAsking(true); }}>
+          Add to Power BI
+        </button>
+      )}
       {(message || full) && (
         <span className="small muted" role="status">
           {message ?? `Power BI already follows ${cap} companies, the most this free demo allows.`}

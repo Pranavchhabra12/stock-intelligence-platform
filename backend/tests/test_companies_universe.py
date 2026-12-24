@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from backend.api.jobs import get_job_service
+from backend.core.config import get_settings
 from backend.database.load_universe import load, parse, short_name
 from backend.services.company_matcher import CompanyMatcher
 from backend.services.pipeline import JobLimits, JobService
@@ -95,12 +98,32 @@ def test_tracking_cap_and_idempotence(engine: Engine, universe: None) -> None:
     assert via == "visitor"
 
 
+PASSWORD = "test pässword"
+
+
 @pytest.fixture
 def fake_jobs(client: TestClient, engine: Engine) -> Iterator[FakeSteps]:
     steps = FakeSteps()
     client.app.dependency_overrides[get_job_service] = lambda: JobService(engine, steps, JobLimits())
+    os.environ["POWERBI_PASSWORD"] = PASSWORD
+    get_settings.cache_clear()
+    client.headers["X-Powerbi-Password"] = quote(PASSWORD)
     yield steps
+    client.headers.pop("X-Powerbi-Password", None)
+    os.environ.pop("POWERBI_PASSWORD", None)
+    get_settings.cache_clear()
     client.app.dependency_overrides.pop(get_job_service, None)
+
+
+def test_tracking_needs_the_password(client: TestClient, universe: None, fake_jobs: FakeSteps) -> None:
+    for header in ({"X-Powerbi-Password": ""}, {"X-Powerbi-Password": "wrong"}):
+        for call in (client.post, client.delete):
+            res = call("/stocks/ZZTEST9/track", headers=header)
+            assert res.status_code == 401 and res.json()["error"]["code"] == "unauthorized"
+    os.environ.pop("POWERBI_PASSWORD")
+    get_settings.cache_clear()
+    assert client.post("/stocks/ZZTEST9/track").status_code == 503      # unset switches it off
+    assert client.get("/stocks/ZZTEST9").json()["is_tracked"] is False and not fake_jobs.calls
 
 
 def test_track_api_starts_a_full_refresh(client: TestClient, universe: None, fake_jobs: FakeSteps) -> None:

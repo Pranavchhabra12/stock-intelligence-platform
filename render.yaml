@@ -30,5 +30,7 @@ services:
         sync: false
       - key: UPSTOX_ANALYTICS_TOKEN  # optional, read-only, lasts a year; prices work without it
         sync: false
+      - key: POWERBI_PASSWORD  # needed to add or remove a Power BI company; unset switches both off
+        sync: false
       - key: INTERNAL_API_KEY  # same value as on Vercel, so page renders aren't rate limited as one client
         sync: false

@@ -45,7 +45,9 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     ai_max_requests_per_run: int = Field(default=40, ge=1, le=500)
 
-    # Companies followed daily and included in Power BI; visitors can add up to this many.
+    # Needed to add or remove a Power BI company from the site. Unset, both are switched off.
+    powerbi_password: SecretStr | None = None
+    # Companies followed daily and included in Power BI; the site can add up to this many.
     max_tracked_companies: int = Field(default=25, ge=1, le=500)
 
     # Phase 5: on-demand refresh jobs
