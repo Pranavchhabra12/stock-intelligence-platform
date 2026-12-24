@@ -8,7 +8,7 @@ Everything runs on free plans.
 | Part | Host | Notes |
 |---|---|---|
 | Website | Vercel (Hobby) | Next.js, root directory `frontend`, deploys on every push to `main` |
-| API | Render (free web service), Singapore | FastAPI; sleeps after 15 minutes idle, so the first request after a quiet spell takes about a minute |
+| API | Render (free web service), Singapore | FastAPI; kept awake around the clock by `keep-awake.yml` (Render's free plan otherwise sleeps after 15 minutes idle) |
 | Database | Supabase (free), Sydney | Reached through the session pooler (IPv4) |
 | Daily and hourly data runs | GitHub Actions | `run_once` pipeline; doesn't depend on the API being awake |
 
@@ -54,9 +54,12 @@ but GitHub ran the schedule only every 40 to 50 minutes, so each ping hit a slee
 Render began answering those wake-ups with 429 (`hibernate-rate-limited`). The workflow was
 removed. Visits to the site wake the API on demand.
 
-For the launch week, `keep-awake.yml` keeps the API awake until 24 Dec 2026, 02:45 IST. Each run
-stays up for almost six hours and pings `/health` every 5 minutes itself, so late cron starts
-don't matter; after the end date every run exits at once and the file can be deleted.
+`keep-awake.yml` now keeps the API awake around the clock. Each run stays up for almost six hours
+and pings `/health` every 5 minutes itself, and a new run takes over every 3 hours, so late cron
+starts don't matter. Running 24/7 uses 672-744 of Render's 750 free hours a month, which fits only
+while this is the workspace's one running free web service; if the hours run out, Render pauses the
+API until the next month. The site's own wake-up handling (the warm-up ping and the status page)
+stays in place as a fallback.
 
 ## Updating
 

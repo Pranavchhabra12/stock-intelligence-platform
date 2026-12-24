@@ -1,13 +1,16 @@
-name: Keep the API awake (until 24 Dec)
+name: Keep the API awake
 
-# Temporary, for the LinkedIn launch: keeps the Render API awake so visitors never wait for it
-# to start. Ends by itself at 24 Dec 2026, 02:45 IST, after which every run exits at once.
+# Keeps the Render API awake around the clock so visitors never wait about a minute for it to start.
 #
-# GitHub's cron runs late (40-50 minutes in practice), so a ping per schedule let the API fall
-# asleep and Render refused the wake-ups with 429. Instead, each run stays up for almost six
-# hours and pings every 5 minutes itself; a new run starts every 3 hours, so the API never sits
-# idle for the 15 minutes it takes to fall asleep. 48 hours uses about 48 of Render's 750 free
-# hours a month.
+# GitHub's cron runs late (40-50 minutes in practice), so a single ping per schedule let the API
+# fall asleep, and Render refused the wake-ups with 429. Instead, each run stays up for almost six
+# hours and pings every 5 minutes itself; a new run starts every 3 hours and takes over, so the API
+# never sits idle for the 15 minutes it takes to fall asleep.
+#
+# Budget: this is the only free web service left running on the Render workspace, and 24/7 uses
+# 672-744 of Render's 750 free hours a month. Resuming another free web service would push the
+# total over, and Render then pauses the API until the next month. GitHub Actions minutes are free
+# for public repositories.
 on:
   push:
     branches: [main]
@@ -21,7 +24,6 @@ concurrency:
   cancel-in-progress: true   # a newer run takes over; the ping never stops for long
 
 env:
-  UNTIL: "2026-12-23T21:15:00Z"   # 24 Dec 2026, 02:45 IST
   URL: https://stock-intelligence-api-qjn3.onrender.com/health
 
 jobs:
@@ -31,13 +33,10 @@ jobs:
     steps:
       - name: Ping /health every 5 minutes
         run: |
-          until_s=$(date -d "$UNTIL" +%s)
           stop_s=$(( $(date +%s) + 340 * 60 ))
-          while :; do
-            now=$(date +%s)
-            if [ "$now" -ge "$until_s" ]; then echo "Past $UNTIL, keep-awake has ended."; break; fi
-            if [ "$now" -ge "$stop_s" ]; then echo "Handing over to the next run."; break; fi
+          while [ "$(date +%s)" -lt "$stop_s" ]; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$URL" || echo 000)
             echo "$(date -u +%H:%M) /health -> $code"
             sleep 300
           done
+          echo "Handing over to the next run."
