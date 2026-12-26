@@ -1,5 +1,7 @@
 # Stock Intelligence Platform
 
+**The question:** what has happened to an Indian listed company lately, in its price, results and news, all in one place?
+
 An AI-assisted research platform for Indian listed companies (NSE/BSE). Search a company, collect its prices, financials, news and filings, run AI summaries and sentiment analysis, and explore it all in Power BI dashboards.
 
 **Live:** [stock-intelligence-three.vercel.app](https://stock-intelligence-three.vercel.app) · API docs: [stock-intelligence-api-qjn3.onrender.com/docs](https://stock-intelligence-api-qjn3.onrender.com/docs)
