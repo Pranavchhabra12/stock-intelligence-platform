@@ -2,7 +2,7 @@
 
 Everything runs on free plans.
 
-- Website: https://stock-intelligence-three.vercel.app
+- Website: https://pranav-stock-intelligence.vercel.app
 - API: https://stock-intelligence-api-qjn3.onrender.com (interactive docs at `/docs`)
 
 | Part | Host | Notes |
