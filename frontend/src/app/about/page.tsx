@@ -46,6 +46,12 @@ export default function About() {
         and tone also update every hour from 9 am to 7 pm. You can refresh any company yourself from its page; a
         refresh from the last 15 minutes is reused rather than repeated.
       </p>
+
+      <h2>Who made it</h2>
+      <p>
+        Built by <a href="https://pranavchhabra.pages.dev/">Pranav Chhabra</a>, a data analyst in Agra. See{" "}
+        <a href="https://pranavchhabra.pages.dev/stocks">how I built it</a> and my other projects.
+      </p>
     </article>
   );
 }

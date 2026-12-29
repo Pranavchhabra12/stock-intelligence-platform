@@ -155,6 +155,10 @@ Article bodies are never stored or republished; the app shows the headline and l
 
 Company financials come from Yahoo only: no free fallback exists, so anything missing stays empty rather than estimated. A scheduled GitHub Actions job (`Live data check`) calls the real providers every weekday evening to catch breakages early.
 
+## Author
+
+Built by [Pranav Chhabra](https://pranavchhabra.pages.dev/), data analyst in Agra. There's a short, visual version of this project [on my portfolio](https://pranavchhabra.pages.dev/stocks).
+
 ## License
 
 MIT
