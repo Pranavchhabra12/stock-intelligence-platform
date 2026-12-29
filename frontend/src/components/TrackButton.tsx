@@ -37,6 +37,7 @@ export default function TrackButton({ ticker, name, tracked, canRemove, count, c
   const refused = (err: unknown) => {
     if (!(err instanceof ApiError)) return null;
     if (err.status === 401) return "Wrong password.";
+    if (err.status === 429) return err.message;
     if (err.status === 503) return "Adding and removing companies is switched off right now.";
     return null;
   };

@@ -39,6 +39,11 @@ class UnauthorizedError(AppError):
     code = "unauthorized"
 
 
+class TooManyAttemptsError(AppError):
+    status_code = 429
+    code = "too_many_attempts"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"

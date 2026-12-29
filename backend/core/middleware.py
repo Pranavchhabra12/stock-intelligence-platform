@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hmac
 import logging
+import math
 import threading
 import time
 import uuid
+from collections import deque
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
@@ -46,8 +48,51 @@ class FixedWindowRateLimiter:
         return count <= self.limit, 60 - (now % 60)
 
 
-def _client_id(request: Request) -> str:
-    # Render and Vercel put the real client IP first in X-Forwarded-For.
+class FailureLimiter:
+    """Counts failures per key and overall in a sliding window, to stop password guessing.
+
+    The overall count matters because a caller that reaches the API directly can invent a new
+    X-Forwarded-For for every request, which makes each guess look like a new visitor."""
+
+    def __init__(self, per_key: int, overall: int, window_seconds: int) -> None:
+        self.per_key = per_key
+        self.overall = overall
+        self.window = window_seconds
+        self._lock = threading.Lock()
+        self._failures: deque[tuple[float, str]] = deque()
+
+    def retry_after(self, key: str) -> int:
+        """Seconds until another try is allowed; 0 when it is allowed now."""
+        now = time.monotonic()
+        with self._lock:
+            while self._failures and now - self._failures[0][0] >= self.window:
+                self._failures.popleft()
+            mine = [at for at, k in self._failures if k == key]
+            waits = [0.0]
+            if len(mine) >= self.per_key:
+                waits.append(self.window - (now - mine[-self.per_key]))
+            if len(self._failures) >= self.overall:
+                waits.append(self.window - (now - self._failures[-self.overall][0]))
+            return math.ceil(max(waits))
+
+    def record(self, key: str) -> None:
+        with self._lock:
+            self._failures.append((time.monotonic(), key))
+
+    def reset(self) -> None:
+        with self._lock:
+            self._failures.clear()
+
+
+# A direct caller can write anything in X-Forwarded-For, but Cloudflare, in front of Render, always
+# overwrites this one with the address that really connected. For visitors of the website that is one
+# of Vercel's servers, which many people share, so it only gets a wide limit.
+CONNECTION_IP_HEADER = "cf-connecting-ip"
+CONNECTION_LIMIT_FACTOR = 10
+
+
+def client_id(request: Request) -> str:
+    # Vercel puts the visitor's IP first in X-Forwarded-For. A direct caller can fake it.
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         return forwarded.split(",")[0].strip()
@@ -64,6 +109,8 @@ def install_middleware(app: FastAPI, rate_limit_per_minute: int, internal_api_ke
     carry `X-Internal-Key`; when it matches INTERNAL_API_KEY they skip the limit (visitors'
     own browser calls are still limited by their IP)."""
     limiter = FixedWindowRateLimiter(rate_limit_per_minute) if rate_limit_per_minute > 0 else None
+    connections = (FixedWindowRateLimiter(rate_limit_per_minute * CONNECTION_LIMIT_FACTOR)
+                   if rate_limit_per_minute > 0 else None)
     internal = internal_api_key.encode() if internal_api_key else None
 
     def trusted(request: Request) -> bool:
@@ -80,7 +127,10 @@ def install_middleware(app: FastAPI, rate_limit_per_minute: int, internal_api_ke
         started = time.perf_counter()
         try:
             if limiter and request.url.path not in RATE_LIMIT_EXEMPT and not trusted(request):
-                allowed, retry_after = limiter.check(_client_id(request))
+                allowed, retry_after = limiter.check(client_id(request))
+                connection = request.headers.get(CONNECTION_IP_HEADER)
+                if allowed and connections and connection:
+                    allowed, retry_after = connections.check(connection)
                 if not allowed:
                     response: Response = error_response(
                         429, "rate_limited", "Too many requests. Try again shortly.",

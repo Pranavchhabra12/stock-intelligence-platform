@@ -16,6 +16,9 @@ concurrency:
   group: collect-data
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   collect:
     runs-on: ubuntu-latest

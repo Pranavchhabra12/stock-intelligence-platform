@@ -21,7 +21,7 @@ import httpx
 from defusedxml import ElementTree as SafeET
 
 from backend.providers.market_data.base import ProviderError
-from backend.providers.news.base import SNIPPET_MAX, FeedKind, NewsItem, clean_text
+from backend.providers.news.base import SNIPPET_MAX, FeedKind, NewsItem, clean_text, is_web_url
 from backend.providers.retry import CallPolicy
 
 _ATOM = "{http://www.w3.org/2005/Atom}"
@@ -80,6 +80,11 @@ def _shape_google_item(item: NewsItem, source: str | None) -> NewsItem:
     )
 
 
+def _web_link(link: str | None) -> str | None:
+    """The link if it is http(s). Anything else (javascript:, data:) would run in a visitor's browser."""
+    return link if link and is_web_url(link) else None
+
+
 def _text(el: Element | None) -> str | None:
     return el.text.strip() if el is not None and el.text else None
 
@@ -127,7 +132,7 @@ def parse_feed(xml: bytes, feed: Feed) -> list[NewsItem]:
 
     items: list[NewsItem] = []
     for item in root.iter("item"):  # RSS 2.0
-        link, title = _text(item.find("link")), clean_text(_text(item.find("title")))
+        link, title = _web_link(_text(item.find("link"))), clean_text(_text(item.find("title")))
         if link and title:
             parsed = NewsItem(
                 source_code=feed.source_code, url=link, headline=title, publisher=feed.publisher, kind=feed.kind,
@@ -139,7 +144,7 @@ def parse_feed(xml: bytes, feed: Feed) -> list[NewsItem]:
             items.append(parsed)
     for entry in root.iter(f"{_ATOM}entry"):  # Atom
         link_el = entry.find(f"{_ATOM}link")
-        link = link_el.get("href") if link_el is not None else None
+        link = _web_link(link_el.get("href")) if link_el is not None else None
         title = clean_text(_text(entry.find(f"{_ATOM}title")))
         if link and title:
             items.append(NewsItem(

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hmac
 import logging
+import math
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import unquote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, Path, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Path, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -20,8 +21,10 @@ from backend.core.errors import (
     AppError,
     NotFoundError,
     ServiceUnavailableError,
+    TooManyAttemptsError,
     UnauthorizedError,
 )
+from backend.core.middleware import FailureLimiter, client_id
 from backend.database.connection import get_connection, get_engine
 from backend.database.repositories import CompanyRepository
 from backend.providers.market_data import provider_from_settings
@@ -74,7 +77,12 @@ def get_market_chain() -> FallbackMarketDataProvider:
 MarketChain = Annotated[FallbackMarketDataProvider, Depends(get_market_chain)]
 
 
+# Five wrong passwords per visitor, and 30 from everyone together, in 15 minutes.
+password_failures = FailureLimiter(per_key=5, overall=30, window_seconds=15 * 60)
+
+
 def require_powerbi_password(
+    request: Request,
     x_powerbi_password: Annotated[str, Header(description="Percent-encoded Power BI password")] = "",
 ) -> None:
     """Adding or removing a Power BI company needs the owner's password."""
@@ -82,13 +90,20 @@ def require_powerbi_password(
     expected = secret.get_secret_value() if secret else ""
     if not expected:
         raise ServiceUnavailableError("Adding and removing companies is switched off")
+    visitor = client_id(request)
+    wait = password_failures.retry_after(visitor)
+    if wait:
+        raise TooManyAttemptsError(f"Too many wrong passwords. Try again in {math.ceil(wait / 60)} min.")
     if not hmac.compare_digest(unquote(x_powerbi_password).encode(), expected.encode()):
+        password_failures.record(visitor)
         raise UnauthorizedError("Wrong password")
 
 
 class NotInPowerBiError(AppError):
     status_code = 409
     code = "not_in_power_bi"
+
+
 Ticker = Annotated[str, Path(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9&.\-]+$",
                              description="NSE symbol by default; BSE scrip id or code with exchange=BSE")]
 ExchangeParam = Annotated[Exchange | None, Query(description="Restrict lookup to one exchange")]

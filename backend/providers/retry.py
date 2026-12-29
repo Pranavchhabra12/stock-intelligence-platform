@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Callable
 from typing import TypeVar
@@ -11,6 +12,13 @@ from backend.providers.market_data.base import ProviderError, ProviderUnavailabl
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
+# httpx puts the full request URL in its error messages, and some providers take their key in it.
+_KEY_IN_URL = re.compile(r"((?:api_token|api[_-]?key|key|token|access_token)=)[^&\s'\"]+", re.I)
+
+
+def redact(message: str) -> str:
+    """The message with any API key in a URL blanked out, for the logs."""
+    return _KEY_IN_URL.sub(r"\1***", message)
 
 
 class CallPolicy:
@@ -45,7 +53,7 @@ class CallPolicy:
                 logger.warning(
                     "provider_call_failed",
                     extra={"provider": self.source_code, "call": what, "subject": subject,
-                           "attempt": attempt, "error": str(exc)[:200]},
+                           "attempt": attempt, "error": redact(str(exc))[:200]},
                 )
                 if attempt < self.max_attempts:
                     self._sleep(self.backoff_base * 2 ** (attempt - 1))

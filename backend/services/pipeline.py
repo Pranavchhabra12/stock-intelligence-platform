@@ -292,7 +292,8 @@ class JobService:
             status, detail = self.steps[name](ids)
         except Exception as exc:  # noqa: BLE001
             logger.exception("pipeline_step_crashed", extra={"job_id": str(job_id), "step": name})
-            status, detail = "failed", {"errors": [f"{type(exc).__name__}: {str(exc)[:300]}"]}
+            # Job details are public, and an error's text can hold SQL or host names; those stay in the log.
+            status, detail = "failed", {"errors": [f"{type(exc).__name__} (details are in the server log)"]}
         self._save_step(job_id, name, status, detail)
         return status, detail
 

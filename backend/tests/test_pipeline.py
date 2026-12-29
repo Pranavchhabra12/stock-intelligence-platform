@@ -88,7 +88,8 @@ def test_a_crashing_step_does_not_stop_the_others(engine: Engine, clean: None) -
     assert [c[0] for c in steps.calls[2:]] == ["documents", "analysis"]
     assert done["status"] == "completed_with_errors"
     assert done["steps"]["prices"]["status"] == "failed"
-    assert "RuntimeError: prices provider is down" in done["steps"]["prices"]["detail"]["errors"][0]
+    # Anyone can read a job, so it names the kind of error; the text (which can hold SQL) is only logged.
+    assert done["steps"]["prices"]["detail"]["errors"] == ["RuntimeError (details are in the server log)"]
     assert "prices: RuntimeError" in done["error"] and "news: news: one source failed" in done["error"]
 
     all_fail = service(engine, FakeSteps(fail={"prices", "news", "documents", "analysis"}))

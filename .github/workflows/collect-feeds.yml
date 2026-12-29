@@ -12,6 +12,9 @@ concurrency:
   group: collect-feeds
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   feeds:
     runs-on: ubuntu-latest

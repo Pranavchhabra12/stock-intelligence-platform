@@ -46,6 +46,11 @@ RUPEE_RESULTS_TTL = 6 * 3600
 RUPEE_RESULTS_MAX = 200
 _rupee_results: dict[tuple[str, str], tuple[float, str, list[FinancialPeriodData]]] = {}
 _rupee_lock = threading.Lock()
+# Anyone can open any company's page, so without a daily limit a script walking through the company list
+# would use up the month's allowance in minutes and leave the daily run with none. Past it, visitors see
+# Yahoo's converted figures.
+RUPEE_LOOKUPS_PER_DAY = 8
+_rupee_spent: dict[date, int] = {}
 QUARTERS_SHOWN = 8
 YEARS_SHOWN = 5
 
@@ -176,6 +181,12 @@ class LiveService:
         rationed = [p for p in self.chain.results_first if p.source_code == RATIONED_RESULTS]
         if not rationed:
             return None
+        with _rupee_lock:
+            spent = _rupee_spent.get(self.today, 0)
+            if spent >= RUPEE_LOOKUPS_PER_DAY:
+                return None
+            _rupee_spent.clear()
+            _rupee_spent[self.today] = spent + 1
         try:
             source, periods = self.chain.first_available("financials", lambda p: p.get_financials(key), rationed)
         except ProviderError as exc:

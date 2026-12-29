@@ -7,6 +7,9 @@ name: Move database to Singapore
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   move:
     runs-on: ubuntu-latest

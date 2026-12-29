@@ -32,6 +32,14 @@ class NewsItem:
     exchange_code: str | None = None   # BSE scrip code, for exchange filings
 
 
+def is_web_url(url: str) -> bool:
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return False
+    return parts.scheme.lower() in ("http", "https") and bool(parts.netloc)
+
+
 def canonical_url(url: str) -> str:
     """Normalise a URL so the same article is recognised under small variations:
     lower-case scheme and host, no fragment, no tracking parameters, no trailing slash."""

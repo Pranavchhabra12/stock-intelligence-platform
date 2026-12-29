@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 import httpx
 
 from backend.providers.market_data.base import ProviderError
-from backend.providers.news.base import NewsItem, clean_text
+from backend.providers.news.base import NewsItem, clean_text, is_web_url
 from backend.providers.retry import CallPolicy
 
 API_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
@@ -90,7 +90,7 @@ class GdeltNewsAdapter:
         items = []
         for art in payload.get("articles", []) or []:
             url, title = art.get("url"), tidy_title(art.get("title"))
-            if not url or not title:
+            if not url or not title or not is_web_url(url):   # never store javascript: or data: links
                 continue
             items.append(NewsItem(
                 source_code=self.source_code, url=url, headline=title,
