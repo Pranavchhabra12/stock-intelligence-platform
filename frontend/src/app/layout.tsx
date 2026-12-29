@@ -12,12 +12,10 @@ import NavLinks from "@/components/NavLinks";
 import ScrollState from "@/components/ScrollState";
 import HeaderSearch from "@/components/HeaderSearch";
 import Warmup from "@/components/Warmup";
-
-const siteUrl = process.env.SITE_URL
-  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   openGraph: { type: "website", siteName: "Stock Intelligence", locale: "en_IN" },
   twitter: { card: "summary_large_image" },
   title: { default: "Stock Intelligence", template: "%s | Stock Intelligence" },
